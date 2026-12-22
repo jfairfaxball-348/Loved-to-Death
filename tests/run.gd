@@ -406,12 +406,16 @@ func _unravelling() -> void:
 		who.stuffing = who.max_stuffing
 		var a := who.stuffing
 		who.start_unravel()
+		who.global_position += Vector3(0.01, 0, 0)
 		await ticks(1)
-		var t := await until(func() -> bool: return who.unravel <= 0.0)
+		var thread := [0]
+		var t := await until(func() -> bool:
+			thread[0] = maxi(thread[0], who._thread._pts.size() if who._thread and who._thread.active else 0)
+			return who.unravel <= 0.0)
 		var name_ := "Scrap" if who == p else "an enemy"
 		near("%s unravels for" % name_, t, 4.0, 0.05, " s")
 		near("%s loses stuffing three times as fast" % name_, (a - who.stuffing) / t, 2.4, 0.05, " a second")
-		check("%s trails thread" % name_, who._thread != null, "")
+		check("%s trails thread" % name_, thread[0] > 0, "red thread laid behind for %.0f s" % t)
 
 
 func _pace(who: Plush) -> float:
@@ -615,7 +619,17 @@ func _try_part(id: StringName, slot: StringName) -> void:
 		&"bite":
 			check(label + " bites one hard and restores 10", began == a and lost > 1.5 * maxf(acts.slam.damage, maxf(acts.sweep.damage, acts.jab.damage)) and side.stuffing == 90.0 and absf(p.stuffing - 60.0 + 77.0 * TICK * 0.8 - 10.0) < 0.3, "%.0f damage, %+.1f stuffing before leaking" % [lost, p.stuffing - 60.0 + 77.0 * TICK * 0.8])
 		&"slam":
-			check(label + " is slow, hurts an area and throws them back", began == a and lost >= 1.5 * float(acts.sweep.damage) and side.stuffing < 90.0 and float(acts.slam.windup) > maxf(acts.sweep.windup, maxf(acts.jab.windup, acts.combo.windup)) and ahead.global_position.distance_to(was) > 0.15, "%.0f and %.0f damage, thrown %.1f m" % [lost, 90.0 - side.stuffing, ahead.global_position.distance_to(was)])
+			var bear := ahead.global_position.distance_to(was)
+			var side_lost := 90.0 - side.stuffing
+			# How far depends on weight, so throw a light one as well.
+			p = await stage(5, Vector3(-54, 0, -84), {slot: id})
+			var light := dummy(p.global_position + Vector3(1.75, 0, 0), &"rabbit", "litter")
+			await ticks(2)
+			var stood := light.global_position
+			await _use(slot, stood)
+			await ticks(75)
+			var rabbit := light.global_position.distance_to(stood)
+			check(label + " is slow, hurts an area and throws them back", began == a and lost >= 1.5 * float(acts.sweep.damage) and side_lost > 0.0 and float(acts.slam.windup) > maxf(acts.sweep.windup, maxf(acts.jab.windup, acts.combo.windup)) and bear > 0.15 and rabbit > 1.5, "%.0f and %.0f damage, a rabbit thrown %.1f m, a bear %.1f m" % [lost, side_lost, rabbit, bear])
 		&"barge":
 			check(label + " knocks them down", began == a and moved > 2.0 and lost > 0.0 and most.stun > 0.8, "%.0f damage, down for %.1f s" % [lost, most.stun])
 		&"spray":

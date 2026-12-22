@@ -90,9 +90,7 @@ func _make_pause() -> void:
 	_volume = UiKit.Slide.new()
 	_volume.value_changed.connect(func(k: float) -> void: Sfx.set_volume(k))
 	v.add_child(_volume)
-	_full = UiKit.button("Fullscreen", func() -> void:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if _is_full() else DisplayServer.WINDOW_MODE_FULLSCREEN)
-		_name_full())
+	_full = UiKit.button("Fullscreen", _swap_full)
 	v.add_child(_full)
 	v.add_child(UiKit.button("Quit", func() -> void: quit.emit()))
 	var g := GridContainer.new()
@@ -159,6 +157,20 @@ func show_pause(on: bool) -> void:
 
 func _is_full() -> bool:
 	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+func _swap_full() -> void:
+	if _is_full():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		# Not the size of the whole screen, or its edges could not be reached.
+		var room := DisplayServer.screen_get_usable_rect()
+		var high := int(room.size.y * 0.8)
+		var size := Vector2i(mini(high * 16 / 9, room.size.x), high)
+		DisplayServer.window_set_size(size)
+		DisplayServer.window_set_position(room.position + (room.size - size) / 2)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	_name_full()
 
 
 func _name_full() -> void:

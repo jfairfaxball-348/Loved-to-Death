@@ -1,0 +1,33 @@
+LOVED TO DEATH
+A demo, about ten minutes long.
+
+TO PLAY
+Unzip everything into a folder, then open LovedToDeath.exe.
+
+Windows may warn about an unsigned app ("Windows protected your PC").
+Choose "More info", then "Run anyway".
+
+CONTROLS
+Hold left mouse on the ground, or W A S D    Move
+Left mouse on an enemy                       Right arm
+Shift + left mouse                           Right arm, without moving
+Right mouse                                  Left arm
+Q                                            Head
+Space                                        Legs: dodge
+E, tapped                                    Rip a loose enemy
+E, held                                      Sew on the part you are standing over
+Esc                                          Pause, restart, volume, fullscreen, quit
+F3                                           Show frames per second
+
+STAYING TOGETHER
+You are always losing stuffing. Everything you kill leaves some behind.
+An enemy that wobbles is loose. Get close and tap E, and a part comes off it.
+Stand on that part and hold E to sew it on. It changes what one button does.
+Parts wear out and fall off, so keep looking for the next one.
+
+BENCHMARK
+Benchmark.bat lets the game play itself for a minute, then writes the average
+and the slowest frame rates to benchmark.txt.
+
+Needs 64-bit Windows 10 or 11 and a graphics card that can use DirectX 12 or Vulkan.
+Built from commit {commit}.

@@ -56,3 +56,8 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 26. **Triangles trimmed where nobody can see them.** The Favourite went from about 17,200 to 14,368 (target 15,000).
     Heads went from as many as 4,528 to between 3,164 and 3,616, still a little over the 3,000 target, because cutting
     further would coarsen the button eyes and stitches that make the faces. Everything else is within 3,300.
+27. **The Windows test runs when a zip is pushed to `demo-build`**, not on every push to `main`, because it plays the
+    finished game and only a new zip changes that. The workflow file is on both branches: GitHub reads the copy on
+    the branch that was pushed. It reports its result as a notice, which can be read without special rights.
+28. **Leaving full screen gives a window four fifths of the screen high**, centred. It used to be the full size of the
+    screen, with its edges out of reach.
