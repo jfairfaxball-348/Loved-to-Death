@@ -262,6 +262,7 @@ func _physics_process(dt: float) -> void:
 	var m: Main = Game.main
 	if _done or m == null or get_tree().paused:
 		return
+	_note_the_end(m)
 	if report and Game.stats.time > limit:
 		_finish("ran out of time")
 		return
@@ -625,12 +626,24 @@ func _note(p: Player) -> void:
 		_diary("RUNNING LOW", p)
 
 
+func _note_the_end(m: Main) -> void:
+	if not is_instance_valid(m.level) or not is_instance_valid(m.player):
+		return
+	var b := m.level.rooms[-1].boss
+	if is_instance_valid(b) and b.dead and not _log.has("beaten"):
+		_log["beaten"] = true
+		_diary("FAVOURITE BEATEN", m.player)
+	if m.ended and not _log.has("heart"):
+		_log["heart"] = true
+		_diary("HEART SEWN IN", m.player)
+
+
 func _diary(what: String, p: Player) -> void:
 	if report:
 		var why := PackedStringArray()
 		for k: StringName in Game.stats.why:
 			why.append("%s %d" % [k, int(Game.stats.why[k])])
-		print("BOT %6.1fs  %-14s stuffing %3d  rips %d  sewn %d  lost %d  deaths %d  wearing %s  spilled: %s" % [Game.stats.time, what, int(p.stuffing), Game.stats.rips, Game.stats.sewn, Game.stats.lost, Game.stats.deaths, ", ".join(p.rig.parts.values()), ", ".join(why)])
+		print("BOT %6.1fs  %-16s stuffing %3d  rips %d  sewn %d  lost %d  deaths %d  wearing %s  spilled: %s" % [Game.stats.time, what, int(p.stuffing), Game.stats.rips, Game.stats.sewn, Game.stats.lost, Game.stats.deaths, ", ".join(p.rig.parts.values()), ", ".join(why)])
 
 
 func _ending() -> void:

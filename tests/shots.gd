@@ -1,6 +1,6 @@
 extends Node
 ## Takes the pictures for the art review out of the real game: its own rooms, camera, lights and HUD.
-##   godot --path . --rendering-method forward_plus --audio-driver Dummy res://tests/shots.tscn -- --shots --out=shots [--only=nave,rip]
+##   godot --path . --rendering-method forward_plus --audio-driver Dummy res://tests/shots.tscn -- --shots --out=shots [--only=nave,rip] [--jpg]
 
 const PLAIN := {}
 const WORN := {&"head": &"scrap_head", &"arm_l": &"rabbit_arm", &"arm_r": &"scrap_arm", &"legs": &"scrap_legs"}
@@ -50,10 +50,26 @@ func secs(t: float) -> void:
 
 func save(file: String) -> void:
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	img.save_png("%s/%s.png" % [out, file])
+	keep(get_viewport().get_texture().get_image(), file)
+
+
+## Write a picture down, and say how much is in it: a blank one has no contrast.
+func keep(img: Image, file: String) -> void:
+	if Game.args.has("jpg"):
+		img.save_jpg("%s/%s.jpg" % [out, file], 0.9)
+	else:
+		img.save_png("%s/%s.png" % [out, file])
 	taken += 1
-	print("SHOT ", file, " ", img.get_size())
+	var small := img.duplicate() as Image
+	small.resize(64, 36, Image.INTERPOLATE_BILINEAR)
+	var sum := 0.0
+	var squares := 0.0
+	for y in 36:
+		for x in 64:
+			var l := small.get_pixel(x, y).get_luminance()
+			sum += l
+			squares += l * l
+	print("SHOT %s %dx%d contrast %.3f" % [file, img.get_width(), img.get_height(), sqrt(maxf(0.0, squares / 2304.0 - pow(sum / 2304.0, 2.0)))])
 
 
 ## Stand Scrap somewhere, dressed, with the story already told.
@@ -349,9 +365,7 @@ func strip(file: String, n: int, ticks: int) -> void:
 		sheet.blit_rect(img, Rect2i(at - cut / 2, cut), Vector2i(i % wide, i / wide) * cut)
 		for t in ticks:
 			await get_tree().physics_frame
-	sheet.save_png("%s/%s.png" % [out, file])
-	taken += 1
-	print("SHOT ", file)
+	keep(sheet, file)
 
 
 ## The bot plays the whole demo and is photographed as it goes. Only the frames around each picture are drawn,
@@ -396,6 +410,4 @@ func _snap(file: String, ready: Callable) -> void:
 		await get_tree().process_frame
 		RenderingServer.force_draw(false, 1.0 / 60.0)
 		n += 1
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, file])
-	taken += 1
-	print("SHOT ", file)
+	keep(get_viewport().get_texture().get_image(), file)

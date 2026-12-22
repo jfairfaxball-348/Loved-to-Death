@@ -61,3 +61,10 @@ Choices made while John was away, with the reason for each. Newest at the bottom
     the branch that was pushed. It reports its result as a notice, which can be read without special rights.
 28. **Leaving full screen gives a window four fifths of the screen high**, centred. It used to be the full size of the
     screen, with its edges out of reach.
+29. **C2 starts the game and closes its window, instead of using Godot's `--quit-after`.** That switch stops the engine
+    in the middle of the music, and five times in eight it reported a sound left in memory. Closing the window with
+    the X did the same thing to players, so the game now lets the music go first, and C2 tests exactly that. Eight
+    closes in a row left nothing behind. No error line is ignored anywhere: the list of allowed lines is empty.
+30. **C7 measures the exported game itself**, with every frame drawn in full but not sent to the screen (see 14).
+31. **C6 and C9 also compare the exe on `demo-build` with one exported from the current commit.** Exports repeat byte for
+    byte, so if they match, the game John downloads is the game that was checked.

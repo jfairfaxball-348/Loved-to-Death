@@ -1,7 +1,8 @@
-# The same line endings everywhere: shell scripts break with Windows ones, batch files without them.
 * text=auto eol=lf
-*.bat text eol=crlf
 *.glb binary
 *.png binary
 *.jpg binary
 *.wav binary
+*.zip binary
+*.exe binary
+*.bat text eol=crlf

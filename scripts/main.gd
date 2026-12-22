@@ -23,6 +23,8 @@ var _fps := UiKit.label("", 22, UiKit.GOLD)
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Game.main = self
+	# Closing the window goes through Game.leave() too, which lets the music go before the engine stops.
+	get_tree().auto_accept_quit = false
 	add_child(menus)
 	menus.begin.connect(begin)
 	menus.resume.connect(func() -> void: hold(false))
@@ -146,6 +148,8 @@ func hold(on: bool) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Game.leave()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and playing and not ended and not Game.args.has("autoplay") and not Game.args.has("benchmark") and not Game.args.has("shots"):
 		if not get_tree().paused:
 			hold(true)

@@ -2,6 +2,7 @@ extends Node
 ## Rule tests. Each one sets up a small situation in the real game, plays it out, and measures what happened.
 ## The numbers looked for are the ones in BRIEF.md, written out here, so that balance.json can't drift away from them unnoticed.
 ##   godot --headless --fixed-fps 60 --path . res://tests/run.tscn [-- --only=load,rules,parts,story]
+## The group "close" is separate because it ends the game: it plays for a few seconds, then closes the window.
 
 const TICK := 1.0 / 60.0
 const KINDS := {"litter": 24.0, "hugger": 90.0, "weeper": 60.0}
@@ -40,7 +41,7 @@ func _ready() -> void:
 	var only := String(Game.args.get("only", "load,rules,parts,story")).split(",", false)
 	if "load" in only:
 		_load_everything()
-	if "rules" in only or "parts" in only or "story" in only:
+	if only != PackedStringArray(["load"]):
 		main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 		add_child(main)
 		await until(func() -> bool: return main.menus.title.visible)
@@ -64,7 +65,14 @@ func _ready() -> void:
 				least = windups[k]
 				which = k
 		check("every enemy attack seen winds up for at least 0.4 s", least >= 0.399 and windups.size() >= 8, "%d kinds, shortest %.2f s (%s)" % [windups.size(), least, which])
+	if "close" in only:
+		await until(func() -> bool: return Game.stats.time > 3.0, 5.0)
+		check("the game starts and Scrap wakes", Game.running and Game.stats.time > 3.0 and main.level.here == 0, "awake for %.1f s in %s, with music" % [Game.stats.time, LevelData.NAMES[main.level.here]])
 	print("TESTS %d passed, %d failed" % [passed, failed])
+	if "close" in only:
+		# What Windows sends when someone clicks the X. Nothing here quits: if the game doesn't, this never ends.
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		return
 	Game.leave(0 if failed == 0 else 1)
 
 
