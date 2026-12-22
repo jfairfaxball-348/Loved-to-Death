@@ -345,12 +345,12 @@ func hit_arc(reach: float, degrees: float, damage: float, opts := {}) -> Array[P
 		var d := flat_to(p.global_position)
 		if d.length() - p.radius > reach:
 			continue
-		var close := d.length() < radius + p.radius + 0.25
+		var close := d.length() < radius + p.radius + float(Balance.data.body.touching)
 		if close or rad_to_deg(act_dir.angle_to(d.normalized())) <= degrees / 2.0:
 			if p.take_hit(damage, global_position, opts):
 				got.append(p)
 	if Game.level:
-		Game.level.knock_candles(global_position, reach * 0.9, act_dir, degrees)
+		Game.level.knock_candles(global_position, reach * float(Balance.data.candle.swing_share), act_dir, degrees)
 	return got
 
 
@@ -362,7 +362,7 @@ func hit_ring(at: Vector3, r: float, damage: float, opts := {}) -> Array[Plush]:
 		if d.length() - p.radius <= r and p.take_hit(damage, at if d.length() > 0.3 else global_position, opts):
 			got.append(p)
 	if Game.level:
-		Game.level.knock_candles(at, r * 0.9, Vector3.ZERO, 360.0)
+		Game.level.knock_candles(at, r * float(Balance.data.candle.swing_share), Vector3.ZERO, 360.0)
 	return got
 
 

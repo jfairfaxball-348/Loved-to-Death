@@ -186,7 +186,7 @@ func show_card(s: Dictionary) -> void:
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override(&"v_separation", 10)
-	for row: Array in [["Time held together", "%d:%02d" % [int(s.time) / 60, int(s.time) % 60]], ["Toys torn open", str(s.rips)], ["Parts sewn on", str(s.sewn)], ["Parts lost", str(s.lost)], ["Times you came apart", str(s.deaths)], ["Stuffing spilled", str(int(s.spilled))]]:
+	for row: Array in [["Time held together", "%d:%02d" % [int(s.time) / 60, int(s.time) % 60]], ["Others torn open", str(s.rips)], ["Parts sewn on", str(s.sewn)], ["Parts lost", str(s.lost)], ["Times you came apart", str(s.deaths)], ["Stuffing spilled", str(int(s.spilled))]]:
 		var a := UiKit.label(row[0], 26, UiKit.DIM)
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL

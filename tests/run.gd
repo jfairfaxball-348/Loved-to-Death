@@ -50,7 +50,7 @@ func _ready() -> void:
 	var groups := {
 		"rules": [_leaking, _safe_room, _loose, _rip, _ordinary_kill, _fluff, _sewing, _sewing_interrupted, _stitches, _unravelling, _soaked, _burning, _candles, _trail, _coming_apart],
 		"parts": [_every_part, _golden_arm],
-		"story": [_level, _doors, _litter, _hugger, _weeper, _pausing, _favourite],
+		"story": [_level, _lamps, _controls, _doors, _litter, _hugger, _weeper, _pausing, _favourite],
 	}
 	for g: String in groups:
 		if g in only:
@@ -697,13 +697,17 @@ func _level() -> void:
 	for i in LevelData.ROOMS.size():
 		var r: Dictionary = LevelData.ROOMS[i]
 		says = says and r.says.size() in [1, 2]
-	for w: Dictionary in Balance.data.waves.nave:
-		var n: int = w.foes.size()
-		packs.append(str(n))
-		fair = fair and n >= 3 and n <= 5
+	for room: String in Balance.data.waves:
+		var sizes := PackedStringArray()
+		for w: Dictionary in Balance.data.waves[room]:
+			var n: int = w.foes.filter(func(f: Array) -> bool: return f[0] == "litter").size()
+			if n > 0:
+				sizes.append(str(n))
+				fair = fair and n >= 3 and n <= 5
+		packs.append("%s %s" % [room, ", ".join(sizes)])
 	fair = fair and int(Balance.data.favourite.howl.count) in [3, 4, 5]
 	check("six rooms, each with a line or two of narration", LevelData.ROOMS.size() == 6 and says, ", ".join(LevelData.NAMES))
-	check("The Litter hunts in packs of 3 to 5", fair, "Nave: %s; called by The Favourite: %d" % [", ".join(packs), int(Balance.data.favourite.howl.count)])
+	check("The Litter hunts in packs of 3 to 5", fair, "%s; called by The Favourite: %d" % ["; ".join(packs), int(Balance.data.favourite.howl.count)])
 
 
 ## Walk into the Nave, clear it, and walk out.
@@ -819,6 +823,147 @@ func _key_event(k: Key) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 		await get_tree().process_frame
+
+
+# =================================================================== the controls table, with real keys and a real pointer
+
+var _over := Vector2.ZERO
+
+
+func _press(k: Key, on: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = on
+	Input.parse_input_event(e)
+
+
+func _click(button: MouseButton, on: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = on
+	e.position = _over
+	e.global_position = _over
+	Input.parse_input_event(e)
+
+
+func _hover(q: Vector3) -> void:
+	_over = get_viewport().get_screen_transform() * main.camera.unproject_position(q)
+	var e := InputEventMouseMotion.new()
+	e.position = _over
+	e.global_position = _over
+	Input.parse_input_event(e)
+	await ticks(2)
+
+
+## In the middle of the picture, where a player would see him.
+func _in_view(at: Vector3, wear: Dictionary) -> Player:
+	var p := await stage(5, at, wear)
+	main.camera.snap()
+	await ticks(2)
+	return p
+
+
+func _controls() -> void:
+	# A different part everywhere, so that what happens says which button it was.
+	var wear := {&"head": &"bear_head", &"arm_l": &"bear_arm", &"arm_r": &"rabbit_arm", &"legs": &"rabbit_legs"}
+	var here := Vector3(-50, 0, -84)
+	var p := await _in_view(here, wear)
+	await _hover(here + Vector3(3.5, 0, 0))
+	_click(MOUSE_BUTTON_LEFT, true)
+	await ticks(40)
+	var went := p.global_position - here
+	check("holding left mouse on the ground walks there", went.x > 1.5 and absf(went.z) < 0.6 and p.act == &"", "%.1f m towards it in 0.7 s" % went.length())
+	var from := p.global_position
+	_press(KEY_W, true)
+	await ticks(40)
+	went = p.global_position - from
+	check("a key overrides the mouse", went.normalized().dot(Vector3(-1, 0, -1).normalized()) > 0.9 and went.length() > 0.8, "still holding the mouse, W took him %.1f m the other way" % went.length())
+	_press(KEY_W, false)
+	_click(MOUSE_BUTTON_LEFT, false)
+	var ways := PackedStringArray()
+	for row: Array in [[KEY_W, Vector3(-1, 0, -1), "up"], [KEY_A, Vector3(-1, 0, 1), "left"], [KEY_S, Vector3(1, 0, 1), "down"], [KEY_D, Vector3(1, 0, -1), "right"]]:
+		p = await _in_view(here, wear)
+		_press(row[0], true)
+		await ticks(30)
+		_press(row[0], false)
+		went = p.global_position - here
+		if went.length() > 1.0 and went.normalized().dot((row[1] as Vector3).normalized()) > 0.98:
+			ways.append(row[2])
+	check("W A S D moves up, left, down and right on the screen", ways.size() == 4, ", ".join(ways))
+	p = await _in_view(here, wear)
+	var d := dummy(here + Vector3(5.5, 0, 0))
+	await _hover(d.global_position + Vector3(0, 0.6, 0))
+	_click(MOUSE_BUTTON_LEFT, true)
+	var t := await until(func() -> bool: return d.stuffing < 90.0, 4.0)
+	var used := p.act
+	_click(MOUSE_BUTTON_LEFT, false)
+	check("left mouse on an enemy walks into range, then uses the right arm", t > 0.2 and used == &"jab" and p.global_position.distance_to(here) > 2.0, "walked %.1f m, then %s after %.1f s" % [p.global_position.distance_to(here), used, t])
+	p = await _in_view(here, wear)
+	d = dummy(here + Vector3(5.5, 0, 0))
+	await _hover(d.global_position + Vector3(0, 0.6, 0))
+	_press(KEY_SHIFT, true)
+	_click(MOUSE_BUTTON_LEFT, true)
+	await until(func() -> bool: return p.act != &"", 1.0)
+	used = p.act
+	await ticks(30)
+	_click(MOUSE_BUTTON_LEFT, false)
+	_press(KEY_SHIFT, false)
+	check("Shift and left mouse attacks on the spot", used == &"jab" and p.global_position.distance_to(here) < 0.3, "%s, having moved %.1f m" % [used, p.global_position.distance_to(here)])
+	for row: Array in [["right mouse uses the left arm", MOUSE_BUTTON_RIGHT, KEY_NONE, &"slam"], ["Q uses the head", MOUSE_BUTTON_NONE, KEY_Q, &"bite"], ["Space uses the legs", MOUSE_BUTTON_NONE, KEY_SPACE, &"hop"]]:
+		p = await _in_view(here, wear)
+		d = dummy(here + Vector3(1.75, 0, 0))
+		await _hover(d.global_position)
+		for on: bool in [true, false]:
+			if row[2] == KEY_NONE:
+				_click(row[1], on)
+			else:
+				_press(row[2], on)
+			if on:
+				await until(func() -> bool: return p.act != &"", 1.0)
+				used = p.act
+		check(row[0], used == row[3], String(used))
+	p = await _in_view(here, wear)
+	d = dummy(here + Vector3(1.4, 0, 0))
+	await ticks(2)
+	d.stuffing = 20.0
+	d.come_loose()
+	await ticks(4)
+	_press(KEY_E, true)
+	await ticks(4)
+	_press(KEY_E, false)
+	await until(func() -> bool: return d.dead, 2.0)
+	check("tapping E rips a loose enemy", d.dead and Game.stats.rips > 0, "torn open")
+	p = await _in_view(here, wear)
+	lay(&"elephant_head", here + Vector3(0.3, 0, 0))
+	await ticks(20)
+	_press(KEY_E, true)
+	await until(func() -> bool: return p.rig.parts[&"head"] == &"elephant_head", 2.0)
+	_press(KEY_E, false)
+	check("holding E sews on the part he stands over", p.rig.parts[&"head"] == &"elephant_head", "now wearing %s" % p.rig.parts[&"head"])
+
+
+## The brief's limits on lighting, room by room.
+func _lamps() -> void:
+	var worst := 0
+	var said := PackedStringArray()
+	var suns := 9
+	for i in main.level.rooms.size():
+		await stage(i, main.level.start_of(i))
+		await ticks(3)
+		var n := 0
+		suns = 0
+		for l in main.level.find_children("*", "Light3D", true, false):
+			if (l as Light3D).is_visible_in_tree() and (l as Light3D).shadow_enabled:
+				if l is DirectionalLight3D:
+					suns += 1
+				else:
+					n += 1
+		worst = maxi(worst, n)
+		said.append("%s %d" % [LevelData.NAMES[i], n])
+	var env: Environment = (main.level.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	check("one shadowed moon and at most four shadowed lamps in view", suns == 1 and worst <= 4, ", ".join(said))
+	check("glow on, light fog, no SDFGI", env.glow_enabled and env.fog_enabled and not env.sdfgi_enabled, "glow %s, fog %.4f, SDFGI %s" % [env.glow_enabled, env.fog_density, env.sdfgi_enabled])
 
 
 func _pausing() -> void:

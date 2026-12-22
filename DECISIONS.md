@@ -68,3 +68,17 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 30. **C7 measures the exported game itself**, with every frame drawn in full but not sent to the screen (see 14).
 31. **C6 and C9 also compare the exe on `demo-build` with one exported from the current commit.** Exports repeat byte for
     byte, so if they match, the game John downloads is the game that was checked.
+32. **C1 fails if a committed model is not what the scripts make.** It used to print how many files matched and pass
+    anyway, which hid eleven level models that were out of date. On another system the last decimal can round
+    differently, so this part is only insisted on under Windows, where the files were made.
+33. **The Litter come in threes, fours and fives everywhere.** Two waves in the Font had two and one, which the brief
+    rules out, and the test only looked at the Nave. The Font still has sixteen toys in all. All eight bot seeds are
+    now healthy; before, seed 5 fell below 40 stuffing only once.
+34. **The last few gameplay numbers moved to `data/balance.json`:** how forgiving the mouse is, how long a part lies on
+    the floor, how far a swing reaches a candle, how waves fall in. Twelve part-runs matched line for line.
+35. **The last card says "Others torn open", not "Toys torn open"**, because nobody in the game may mention that they
+    are toys.
+36. **Every row of the controls table has a test** that presses the real key or mouse button and looks at what Scrap does.
+37. **The elephant's arm and legs were rebuilt after the art review.** Measured, their outlines were nearly the bear's
+    (88% and 85% shared), which is a 3 and not the 4 first given. They now have an elephant's wide flat feet. Scrap's
+    own legs no longer match each other. Twelve part-runs matched line for line, so only the look changed.

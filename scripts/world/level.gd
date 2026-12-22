@@ -404,7 +404,7 @@ func _furnish_sewing() -> void:
 	put(3, "kit_spool", Vector3(-19.1, 0, -51.0), 80, Vector3.ONE * 0.9, true, Color(0.95, 0.72, 0.85))
 	solid(Vector3(-19.1, 0, -51.0), 0.7)
 	put(3, "kit_needle", Vector3(-29.0, 0, -60.8), 30, Vector3.ONE, true)
-	put(3, "kit_needle", Vector3(-19.0, 0, -61.0), -50, Vector3.ONE * 0.9, true)
+	put(3, "kit_needle", Vector3(-22.3, 0, -61.2), -60, Vector3.ONE * 0.9, true)
 	put(3, "kit_button", Vector3(-21.4, 0.02, -51.6), 30)
 	put(3, "kit_button", Vector3(-26.9, 0.02, -53.4), 100, Vector3.ONE * 0.7, false, Color(0.6, 0.9, 1.0))
 	put(3, "kit_block", Vector3(-19.0, 0, -58.9), 40)
@@ -630,7 +630,7 @@ func douse(at: Vector3, dir: Vector3, reach: float, degrees: float) -> void:
 	for f in _fires:
 		if is_instance_valid(f):
 			var d := f.global_position - at
-			if d.length() - f.reach < reach and rad_to_deg(dir.angle_to(Vector3(d.x, 0, d.z).normalized())) < degrees / 2.0 + 12.0:
+			if d.length() - f.reach < reach and rad_to_deg(dir.angle_to(Vector3(d.x, 0, d.z).normalized())) < degrees / 2.0 + float(Balance.data.candle.douse_edge):
 				f.douse()
 	for c in candles():
 		var d := c.global_position - at
@@ -643,11 +643,12 @@ func douse(at: Vector3, dir: Vector3, reach: float, degrees: float) -> void:
 func call_litter(n: int) -> void:
 	var r := rooms[here]
 	var c := r.rect.get_center()
+	var h: Dictionary = Balance.data.favourite.howl
 	for i in n:
 		var a := TAU * i / n + Game.rng.randf() * 0.8
-		var at := Vector3(c.x + cos(a) * 8.5, 0, c.y + sin(a) * 7.0)
+		var at := Vector3(c.x + cos(a) * float(h.ring[0]), 0, c.y + sin(a) * float(h.ring[1]))
 		var e := r.spawn("litter", at)
-		e.fall_in(0.15 + 0.2 * i)
+		e.fall_in(float(h.fall_after) + float(h.fall_apart) * i)
 
 
 ## Put everything not yet won back as it was, after Scrap comes apart.

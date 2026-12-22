@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 import bpy  # noqa: F401  (mathutils only exists once bpy is loaded)
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from kit import (STUFFING, Shape, ball, blob, button, combine, draw, ell, export, eye, hit, lathe, limb, patch,
                  seam_arc, seam_line, shade, spline, stitch, tube, tuft)
@@ -68,8 +68,8 @@ def rabbit_head():
     muzzle = blob([ell((.075, -.345, .225), (.105, .095, .085)), ell((-.075, -.345, .225), (.105, .095, .085))], MILK, 'felt', 260, lumps=0, smooth=4)
     out = [h, muzzle, ball((0, -.435, .275), (.05, .03, .036), PINK, 'velvet', gloss=.6, segs=10, rings=6)]
     # Inner ears follow the ear curves.
-    for path, w, off in ((ear_up[1:], .062, (-.005, -.055, -.02)), (ear_flop[2:], .06, (.0, -.062, .0))):
-        pts = spline(path, 4)
+    for path, w, off in ((ear_up[1:], .062, (-.005, -.070, -.02)), (ear_flop[2:], .06, (.0, -.062, .0))):
+        pts = spline(path, 12)
         out.append(blob([ell(Vector(p) + Vector(off), (w, .03, w)) for p in pts], PINK, 'felt', 190, lumps=0, smooth=4, voxel=.016))
     # Two felt teeth: the only thing about them that says run.
     for s in (-1, 1):
@@ -110,7 +110,7 @@ def elephant_head():
              + limb(trunk, [.150, .130, .108, .096, .088, .100]),
              SKY, 'corduroy', 1500, seams=[X], pinch=.014, seed=9)
     out = [h, ear_inner((.625, -.01, .39), (.235, .03, .265), SHELL, (0, .12, .25)), ear_inner((-.625, -.01, .39), (.235, .03, .265), SHELL, (0, -.12, -.25)),
-           ball((.335, -.815, .045), (.055, .04, .045), SHELL, 'felt', (-.7, .6, 0), segs=10, rings=6)]
+           ball((.346, -.824, .044), (.058, .058, .058), SHELL, 'felt', segs=11, rings=7)]
     for s in (-1, 1):
         r = .108 if s > 0 else .098
         out += eye(h, s * .205, .45, r, '#1C2A48', '#DCEBFF', 4, .2)
@@ -159,8 +159,8 @@ def fox_head():
         p, n = hit(h, (s * .205, -2, .405), (0, 1, 0))
         n = (n + Vector((0, -.55, .22))).normalized()
         out.append(ball(p + n * .006, (.096, .056, .108), '#F0A22E', 'smooth', gloss=.14, segs=14, rings=8))
-        out.append(ball(p + n * .036 + Vector((-s * .004, 0, .002)), (.062, .034, .080), '#120B10', 'smooth', gloss=.12, segs=12, rings=8))
-        out.append(ball(p + n * .062 + Vector((.026, 0, .040)), (.019, .010, .019), '#FFFFFF', 'smooth', gloss=.1, segs=6, rings=4))
+        out.append(ball(p + n * .056 + Vector((-s * .004, 0, .002)), (.062, .016, .080), '#120B10', 'smooth', gloss=.12, segs=12, rings=8))
+        out.append(ball(p + n * .068 + Vector((.024, 0, .034)), (.019, .010, .019), '#FFFFFF', 'smooth', gloss=.1, segs=6, rings=4))
         # Lashes lowered, like something being adored.
         lash = [(s * .095, .452), (s * .150, .522), (s * .235, .530), (s * .315, .470), (s * .350, .440)]
         out += draw(h, lash, .012, '#3A1F1A', lift=.030, sides=4)
@@ -236,13 +236,22 @@ def bear_arm():
     return [('mesh', out, (0, 0, 0))], []
 
 
-def elephant_arm():
-    path = [(-.02, 0, .02), (.13, -.02, -.17), (.22, -.06, -.43)]
-    a = blob(limb(path, [.14, .15, .19]) + [ell((.225, -.06, -.50), (.20, .19, .10))], SKY, 'corduroy', 1300, seams=[((.1, 0, 0), (.2, 1, 0))], pinch=.014, seed=17)
-    out = [a]
+def elephant_foot(at, size, tilt=0.):
+    """Wide and flat under a narrow column, so that the outline is nobody else's. Returns the pad and three toenails."""
+    lean = Matrix.Rotation(tilt, 3, 'Y')
+    nails = []
     for k in (-1, 0, 1):
-        out.append(ball((.225 + k * .105, -.225 + abs(k) * .035, -.52), (.045, .028, .045), CREAM, 'felt', segs=10, rings=6))
-    out.append(ball((.23, -.065, -.60), (.135, .125, .022), SHELL, 'felt', segs=14, rings=6))
+        turn = lean @ Matrix.Rotation(k * .70, 3, 'Z')
+        nails.append(ball(Vector(at) + turn @ Vector((0, -size[1] * .97, -size[2] * .1)), (.056, .032, .052), CREAM, 'felt', turn.to_euler(), segs=10, rings=6))
+    return ell(at, size, (0, tilt, 0)), nails
+
+
+def elephant_arm():
+    path = [(-.02, 0, .02), (.12, -.02, -.16), (.195, -.045, -.36), (.225, -.055, -.46)]
+    at = Vector((.235, -.06, -.505))
+    pad, nails = elephant_foot(at, (.235, .225, .105), -.32)
+    a = blob(limb(path, [.14, .135, .15, .195]) + [pad], SKY, 'corduroy', 1300, seams=[((.1, 0, 0), (.2, 1, 0))], pinch=.014, seed=17)
+    out = [a, ball(at + Vector((.031, 0, -.092)), (.165, .155, .022), SHELL, 'felt', (0, -.32, 0), segs=14, rings=6)] + nails
     out += seam_line(a, path, (1, 0, .3), 7, NAVY, .08)
     return [('mesh', out, (0, 0, 0))], []
 
@@ -285,15 +294,18 @@ def legs(prims, colour, fabric, tris, extras, floor=-.395, hip=.145, **kw):
 
 def scrap_legs():
     def prims(s):
-        return limb([(s * .135, .01, .04), (s * .15, 0, -.15), (s * .16, -.02, -.28)], [.135, .135, .14]) + [ell((s * .165, -.09, -.31), (.145, .19, .11))]
+        # One fat, one thin: they came off two different bears.
+        if s < 0:
+            return limb([(s * .135, .01, .04), (s * .145, 0, -.15), (s * .15, -.01, -.29)], [.125, .098, .085]) + [ell((s * .155, -.10, -.33), (.105, .185, .08))]
+        return limb([(s * .135, .01, .04), (s * .16, 0, -.15), (s * .17, -.02, -.27)], [.135, .155, .165]) + [ell((s * .175, -.09, -.30), (.175, .205, .12))]
 
     def extras(h, s):
-        col, thread = (CREAM, RED) if s > 0 else (ROSE, RED)
-        out = [ball((s * .165, -.265, -.29), (.085, .03, .072), col, 'felt', (.35, 0, 0), segs=12, rings=8)]
-        out += seam_line(h, [(s * .14, 0, 0), (s * .15, 0, -.15), (s * .16, -.02, -.28)], (s, -.25, 0), 4, thread)
-        if s < 0:
-            out += patch([h], (s * .15, -2, -.13), (0, 1, 0), .07, MUSTARD, 'felt', 'square', .3, RED, .055)
-        return out
+        if s > 0:
+            return [ball((.175, -.284, -.275), (.10, .03, .082), CREAM, 'felt', (.35, 0, 0), segs=12, rings=8)] \
+                + seam_line(h, [(.14, 0, 0), (.16, 0, -.15), (.17, -.02, -.27)], (1, -.25, 0), 4, RED)
+        return [ball((-.155, -.278, -.32), (.066, .024, .050), ROSE, 'felt', (.25, 0, 0), segs=12, rings=8)] \
+            + seam_line(h, [(-.14, 0, 0), (-.145, 0, -.15), (-.15, -.01, -.27)], (-1, -.25, 0), 4, RED) \
+            + patch([h], (-.147, -2, -.13), (0, 1, 0), .062, MUSTARD, 'felt', 'square', .3, RED, .05)
 
     def paint(c):
         return (DENIM, 'corduroy') if c[0] < 0 else (OCHRE, 'fleece')
@@ -323,11 +335,16 @@ def bear_legs():
 
 
 def elephant_legs():
+    size = (.215, .225, .075)
+
+    def foot(s):
+        return s * .222, -.02, -.33
+
     def prims(s):
-        return limb([(s * .145, .01, .05), (s * .175, 0, -.14), (s * .185, -.01, -.27)], [.155, .165, .175]) + [ell((s * .185, -.02, -.33), (.19, .195, .09))]
+        return limb([(s * .145, .01, .05), (s * .185, 0, -.13), (s * .21, -.01, -.27)], [.155, .14, .16]) + [elephant_foot(foot(s), size)[0]]
 
     def extras(h, s):
-        out = [ball((s * .185 + k * .095, -.195 + abs(k) * .03, -.335), (.042, .026, .042), CREAM, 'felt', segs=10, rings=6) for k in (-1, 0, 1)]
+        out = elephant_foot(foot(s), size)[1]
         out += seam_line(h, [(s * .145, 0, 0), (s * .175, 0, -.14), (s * .185, -.01, -.27)], (s, -.25, 0), 4, NAVY, .08)
         return out
     return legs(prims, SKY, 'corduroy', 850, extras, hip=.16, seed=27, pinch=.014)

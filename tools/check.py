@@ -31,7 +31,8 @@ LIMITS = {'draws': (800, 'draw calls'), 'triangles': (600_000, 'triangles'), 'vr
 RULES = {
     'leaking': 'leaks 0.8 a second', 'the safe room': 'nothing leaks in the Sewing Room', 'the rip threshold': 'is Loose below 25% and not before',
     'sewing': 'sewing takes', 'interrupting it': 'a hit interrupts sewing', 'stitches': 'using a part wears it', 'falling off': 'at 0 stitches it falls off',
-    'Unravelling': 'unravels for', 'Soaked': 'stays Soaked for', 'Burning': 'Burning is heavy damage', 'every part on every slot': 'every part on every slot it fits'}
+    'Unravelling': 'unravels for', 'Soaked': 'stays Soaked for', 'Burning': 'Burning is heavy damage', 'every part on every slot': 'every part on every slot it fits',
+    'keys and mouse': 'holding left mouse on the ground walks there'}
 # What C8 has to show, and the pictures that show it. Each line is one game, so they can be taken side by side.
 PICTURES = {
     'title,box,nave,chapel,sewing': ('title', 'room_1_box', 'room_2_nave', 'room_2_nave_far', 'room_3_chapel', 'room_3_chapel_far', 'room_4_sewing'),
@@ -97,13 +98,16 @@ def c1():
         return FAIL, f'the build did not finish ({how}): {said.strip().splitlines()[-1:]}', []
     want = {n for n in names if n.startswith('assets/') and not n.endswith('.import')}
     made = {p.relative_to(clean).as_posix() for p in (clean / 'assets').rglob('*') if p.is_file() and p.suffix != '.import'}
-    same = sum(sha(ROOT / n) == sha(clean / n) for n in want & made)
+    # What is in the repo has to be what the scripts make. Another system may round the last decimal differently, so
+    # that is only insisted on where the committed files were made.
+    other = sorted(n for n in want & made if sha(ROOT / n) != sha(clean / n))
     first, _, _ = room.run(1, godot('--import', project=clean), OUT / 'c1_import.log', 300)
     loaded, _, _ = room.run(1, godot('res://tests/run.tscn', '--', '--only=load', project=clean), OUT / 'c1_load.log', 120)
     bad = errors(first) + errors(loaded)
     works = '1 passed, 0 failed' in loaded
-    value = f'{len(made)} of {len(want)} files rebuilt from an empty folder by one command in {took:.0f} s, {same} identical to the committed ones; imported and loaded: {"yes" if works else "NO"}, {count(len(bad), "error line")}'
-    return (PASS if made == want and works and not bad else FAIL), value, bad[:5] + sorted(want ^ made)[:5]
+    value = f'{len(made)} of {len(want)} files rebuilt from an empty folder by one command in {took:.0f} s, {len(want & made) - len(other)} identical to the committed ones; imported and loaded: {"yes" if works else "NO"}, {count(len(bad), "error line")}'
+    ok = made == want and works and not bad and not (other and WINDOWS)
+    return (PASS if ok else FAIL), value, bad[:5] + sorted(want ^ made)[:5] + [f'not what the scripts make: {n}' for n in other]
 
 
 def c2():
@@ -155,7 +159,7 @@ def story(said):
 def stats(r):
     healthy = 360 <= r['time'] <= 900 and r['sewn'] >= 4 and r['lost'] >= 2 and r['lows'] >= 2
     return (f'{clock(r["time"])} played, {r["rips"]} rips, {r["sewn"]} parts sewn on, {r["lost"]} lost, {count(r["deaths"], "death")}, lowest stuffing {r["lowest"]:.0f}, '
-            f'below 40 {count(r["lows"], "time")}, {r["spilled"]} spilled: ' + ('a healthy run' if healthy else 'NOT a healthy run by section 7'))
+            f'fell below 40 {count(r["lows"], "time")}, {r["spilled"]} spilled: ' + ('a healthy run' if healthy else 'NOT a healthy run by section 7'))
 
 
 def c4():
@@ -212,14 +216,15 @@ def c6(built):
             windows.result()
     walked, r, whole = story(said)
     more = [f'Linux release build ({"in " if WINDOWS else ""}{said.splitlines()[0] if WINDOWS and said else "this machine"}), seed 1: {walked}, {r.get("outcome", how)}'] + ([f'        {stats(r)}'] if r else [])
-    also = True
+    also, bad = True, errors(said)
     if windows:
         heard = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
         w, q, also = story(heard)
+        bad += errors(heard)
         more += [f'Windows release build (this PC), seed 1: {w}, {q.get("outcome", "no result")}'] + ([f'        {stats(q)}'] if q else [])
     more.append(f'LovedToDeath.exe: {kind or "NOT a 64-bit Windows program"}, {exe.stat().st_size / 1e6:.1f} MB, sha256 {sha(exe)[:16]}')
-    value = f'both exported from commit {commit}; Linux release build: {"reached the ending" if whole else "DID NOT FINISH"}; Windows exe: {kind or "NOT VALID"}' + ((', and it reached the ending here too' if also else ', but it DID NOT FINISH here') if windows else '')
-    return (PASS if whole and kind and also else FAIL), value, more
+    value = f'both exported from commit {commit}; Linux release build: {"reached the ending" if whole else "DID NOT FINISH"}; Windows exe: {kind or "NOT VALID"}' + ((', and it reached the ending here too' if also else ', but it DID NOT FINISH here') if windows else '') + f'; {count(len(bad), "error line")}'
+    return (PASS if whole and kind and also and not bad else FAIL), value, bad[:5] + more
 
 
 # ------------------------------------------------------------------------------------------ C7, C8
@@ -242,14 +247,14 @@ def c7(built):
     size = re.search(r'resolution: \(([\d.]+), ([\d.]+)\)', said)
     full = bool(size) and (float(size[1]), float(size[2])) == (1920, 1080)
     card = re.search(r'graphics card: (.*)', said)
-    data, over, more = json.loads(got[1]), [], []
+    data, over, more, bad = json.loads(got[1]), [], [], errors(said)
     for place, d in data.items():
         more.append(f'{place}: ' + ', '.join(f'{d[k]:,} {w}' for k, (_, w) in LIMITS.items()) + f' on average, over {d["frames"]:,} frames')
         over += [f'{place}: {d[k]:,} {w} is over {most:,}' for k, (most, w) in LIMITS.items() if d[k] > most]
     worst = {k: max(d[k] for d in data.values()) for k in LIMITS}
-    value = ('at most ' + ', '.join(f'{worst[k]:,} {w} (limit {most:,})' for k, (most, w) in LIMITS.items()) + f'; {"1920x1080" if full else "NOT 1080p"}, {card[1].strip() if card else "unknown card"}')
+    value = ('at most ' + ', '.join(f'{worst[k]:,} {w} (limit {most:,})' for k, (most, w) in LIMITS.items()) + f'; {"1920x1080" if full else "NOT 1080p"}, {card[1].strip() if card else "unknown card"}; {count(len(bad), "error line")}')
     enough = all(d['frames'] > 300 for d in data.values()) and len(data) == 2
-    return (PASS if full and enough and not over else FAIL), value, more + over
+    return (PASS if full and enough and not over and not bad else FAIL), value, bad[:5] + more + over
 
 
 def take_pictures(folder):

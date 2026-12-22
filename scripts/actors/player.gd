@@ -143,11 +143,12 @@ func hover() -> Plush:
 	var d := c.project_ray_normal(mouse)
 	var best: Plush = null
 	var closest := 1.0
+	var kind_: Array = Balance.data.player.mouse_forgives
 	for p in Game.plushies:
 		if p.team == team or p.dead:
 			continue
 		var to := p.centre() - o
-		var miss := (to - d * to.dot(d)).length() / (p.radius * 1.35 + 0.35)
+		var miss := (to - d * to.dot(d)).length() / (p.radius * float(kind_[0]) + float(kind_[1]))
 		if miss < closest:
 			closest = miss
 			best = p
@@ -243,7 +244,7 @@ func _nearest(within: float) -> Plush:
 
 func reach_of(slot: StringName) -> float:
 	var d: Dictionary = Balance.data.acts[Parts.info(rig.parts[slot]).act]
-	return float(d.get("reach", 1.5)) + float(d.get("radius", 0.0)) * 0.6
+	return float(d.get("reach", 1.5)) + float(d.get("radius", 0.0)) * float(Balance.data.player.ring_reach)
 
 
 func ready_to_use(slot: StringName) -> bool:
@@ -340,7 +341,7 @@ func strike() -> void:
 			var near: float = d.reach
 			for p in foes():
 				var to := flat_to(p.global_position)
-				if gap(p) < near and (rad_to_deg(act_dir.angle_to(to.normalized())) < float(d.arc) / 2.0 or gap(p) < 0.3):
+				if gap(p) < near and (rad_to_deg(act_dir.angle_to(to.normalized())) < float(d.arc) / 2.0 or gap(p) < float(d.touch)):
 					near = gap(p)
 					best = p
 			if best and best.take_hit(d.damage, global_position, o):
@@ -619,7 +620,7 @@ func _stop_sew() -> void:
 
 
 func _tick_sew(dt: float) -> void:
-	if not Input.is_action_pressed(&"use") or stun > 0.0 or not is_instance_valid(sewing) or not sewing.can_sew() or flat_to(sewing.global_position).length() > float(Balance.data.sew.reach) + 0.3:
+	if not Input.is_action_pressed(&"use") or stun > 0.0 or not is_instance_valid(sewing) or not sewing.can_sew() or flat_to(sewing.global_position).length() > float(Balance.data.sew.reach) + float(Balance.data.sew.slack):
 		_stop_sew()
 		return
 	over = sewing
@@ -655,7 +656,7 @@ func wear(slot: StringName, id: StringName, st: float) -> void:
 		DroppedPart.drop(old, stitches[slot], centre(), Vector3(-facing.x, 0, -facing.z) * 2.6 + Vector3.UP * 2.5)
 	rig.set_part(slot, id)
 	stitches[slot] = st
-	cool[slot] = 0.15
+	cool[slot] = float(Balance.data.sew.ready_after)
 	rig.jolt(-2.5)
 	rig.glow = 1.0
 	create_tween().tween_property(rig, "glow", 0.0, 0.9)

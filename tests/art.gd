@@ -1,6 +1,6 @@
 extends Node3D
 ## Lines characters and parts up in front of the real game camera and saves pictures for the art review.
-##   godot --path . res://tests/art.tscn -- --set=bodies|close|parts|mixes|far --out=folder
+##   godot --path . res://tests/art.tscn -- --set=bodies|close|parts|mixes|far --out=folder [--jpg]
 
 var args := {}
 
@@ -66,7 +66,10 @@ func save(file: String, frames := 4) -> void:
 	await RenderingServer.frame_post_draw
 	var out: String = args.get("out", "res://shots")
 	var img := get_viewport().get_texture().get_image()
-	img.save_png("%s/%s.png" % [out, file])
+	if args.has("jpg"):
+		img.save_jpg("%s/%s.jpg" % [out, file], 0.9)
+	else:
+		img.save_png("%s/%s.png" % [out, file])
 	print("SHOT ", file, " ", img.get_size())
 
 
@@ -115,18 +118,18 @@ func close() -> void:
 
 ## Every part by itself, a row for each slot, from the game's camera angle.
 func parts() -> void:
-	var rows := [["scrap_head", "rabbit_head", "bear_head", "elephant_head", "fox_head"], ["scrap_arm", "rabbit_arm", "bear_arm", "elephant_arm", "fox_arm"], ["scrap_legs", "rabbit_legs", "bear_legs", "elephant_legs", "fox_legs"]]
+	var rows := [["scrap_head", "rabbit_head", "bear_head", "elephant_head", "fox_head"], ["scrap_arm", "scrap_stump", "rabbit_arm", "bear_arm", "elephant_arm", "fox_arm"], ["scrap_legs", "rabbit_legs", "bear_legs", "elephant_legs", "fox_legs"]]
 	for i in rows.size():
 		var held: Array[Node3D] = []
 		for j in rows[i].size():
 			var m := Mats.model(StringName(rows[i][j]))
 			for x in Mats.meshes_in(m):
 				x.material_override = Mats.plush
-			m.position = spot(j, rows[i].size(), 1.5) + Vector3(0, [0.45, 0.75, 0.65][i], 0)
+			m.position = spot(j, rows[i].size(), [1.5, 0.98, 1.2][i]) + Vector3(0, [0.45, 0.75, 0.65][i], 0)
 			m.rotation_degrees.y = 45.0
 			add_child(m)
 			held.append(m)
-		var c := camera(Vector3(0, 0.6, 0), 8.6)
+		var c := camera(Vector3(0, 0.6, 0), [8.6, 6.2, 6.4][i])
 		await save("parts_%s" % ["heads", "arms", "legs"][i], 6)
 		c.queue_free()
 		for m in held:

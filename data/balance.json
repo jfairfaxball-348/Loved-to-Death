@@ -4,20 +4,22 @@
     "trail_seconds": 40, "trail_spacing": 0.85, "act_speed": 0.45, "hurt_immune": 0.35,
     "refill_per_second": 28, "mash_needed": 9, "restart_stitches": 50, "restart_immune": 1.0,
     "radius": 0.42, "let_go_immune": 0.6, "let_go_knock": 7,
-    "strike_within": 0.82, "next_target_within": 3.5, "aim_bend": 0.62, "aim_bend_reach": 1.0
+    "strike_within": 0.82, "next_target_within": 3.5, "aim_bend": 0.62, "aim_bend_reach": 1.0,
+    "mouse_forgives": [1.35, 0.35], "ring_reach": 0.6
   },
-  "body": { "accel": 40, "turn": 14, "knock_fade": 26, "crowd_gap": 0.92, "crowd_push": 9 },
-  "fluff": { "min": 8, "max": 14, "pieces": 4, "pull_radius": 3.6, "pull_speed": 13, "life": 30, "rip_gain": 20 },
+  "body": { "accel": 40, "turn": 14, "knock_fade": 26, "crowd_gap": 0.92, "crowd_push": 9, "touching": 0.25 },
+  "fluff": { "min": 8, "max": 14, "pieces": 4, "pull_radius": 3.6, "pull_speed": 13, "life": 30, "rip_gain": 20, "wait": 0.35, "touch": 0.55 },
   "loose": { "threshold": 0.25, "guard": 0.09, "daze": 3.6, "slow": 0.5 },
   "rip": { "time": 0.6, "tear_at": 0.40, "reach": 2.3, "freeze_after": 6, "freeze": 9, "immune_after": 0.25 },
-  "sew": { "time": 1.2, "reach": 1.35, "hook_refill": 5 },
+  "sew": { "time": 1.2, "reach": 1.35, "slack": 0.3, "ready_after": 0.15, "hook_refill": 5, "floor_seconds": 60 },
   "stitches": { "max": 100, "hit_base": 5, "hit_per_damage": 0.9 },
   "status": {
     "base_leak": 0.8, "unravel_factor": 3, "unravel_time": 4,
     "soak_slow": 0.35, "soak_time": 5,
     "burn_dps": 8, "burn_time": 4, "burn_spread_gap": 0.7, "burn_spread_every": 0.7
   },
-  "candle": { "topple_speed": 5.5, "patch_radius": 1.55, "patch_time": 6.5, "relight_after": 15, "lands_at": 1.35, "patch_touch": 0.88, "brushed_within": 0.45, "blow_reach": 0.3 },
+  "candle": { "topple_speed": 5.5, "patch_radius": 1.55, "patch_time": 6.5, "relight_after": 15, "lands_at": 1.35, "patch_touch": 0.88, "brushed_within": 0.45, "blow_reach": 0.3,
+    "swing_share": 0.9, "patch_body": 0.35, "douse_edge": 12 },
   "acts": {
     "none":    { "windup": 0.05, "strike": 0.05, "recover": 0.05, "cooldown": 0.3, "cost": 0 },
     "slap":    { "windup": 0.13, "strike": 0.10, "recover": 0.17, "cooldown": 0.42, "cost": 0, "damage": 5, "reach": 1.75, "arc": 90, "knock": 2.0 },
@@ -27,7 +29,7 @@
     "combo":   { "windup": 0.12, "strike": 0.12, "recover": 0.12, "cooldown": 0.34, "cost": 0, "damage": 13, "reach": 2.6, "arc": 130, "knock": 3.5, "finisher": 2.0, "window": 0.8 },
     "butt":    { "windup": 0.14, "strike": 0.12, "recover": 0.20, "cooldown": 1.4, "cost": 0, "damage": 6, "reach": 1.7, "arc": 80, "knock": 5.0 },
     "shriek":  { "windup": 0.18, "strike": 0.30, "recover": 0.18, "cooldown": 7.0, "cost": 12, "damage": 0, "radius": 6.0, "stun": 1.0 },
-    "bite":    { "windup": 0.16, "strike": 0.42, "recover": 0.18, "cooldown": 5.5, "cost": 12, "damage": 34, "reach": 2.1, "arc": 80, "knock": 3.0, "restore": 10 },
+    "bite":    { "windup": 0.16, "strike": 0.42, "recover": 0.18, "cooldown": 5.5, "cost": 12, "damage": 34, "reach": 2.1, "arc": 80, "knock": 3.0, "restore": 10, "touch": 0.3 },
     "spray":   { "windup": 0.20, "strike": 0.70, "recover": 0.15, "cooldown": 4.5, "cost": 10, "damage": 6, "reach": 6.5, "arc": 48, "knock": 1.2, "beat": 0.1 },
     "dodge":   { "windup": 0.02, "strike": 0.24, "recover": 0.08, "cooldown": 0.75, "cost": 0, "distance": 2.7, "immune": 0.24 },
     "hop":     { "windup": 0.05, "strike": 0.50, "recover": 0.08, "cooldown": 1.05, "cost": 4, "distance": 5.6, "immune": 0.52 },
@@ -36,7 +38,7 @@
   },
   "hit_stop": { "light": 2, "heavy": 3, "barge": 4, "slam": 5, "bite": 6, "hurt": 3, "hurt_from": 9, "arm_torn": 12 },
   "enemies": {
-    "fall_time": 0.55, "fall_immune": 0.1, "after_landing": 0.5, "after_daze": 1.2, "look_every": 0.2,
+    "fall_time": 0.55, "fall_immune": 0.1, "fall_after": 0.25, "fall_apart": 0.22, "prowl_after": 0.1, "prowl_apart": 0.15, "after_landing": 0.5, "after_daze": 1.2, "look_every": 0.2,
     "smells_trail_within": 1.1, "trail_pace": 1.7, "roam_pace": 0.55, "roam_wait": [1.5, 3.5], "roam_range": 1.8, "roam_chance": 0.6,
     "wakes_others_within": 5, "new_path_every": 0.35, "skin_stays": 7
   },
@@ -81,7 +83,7 @@
     "pounce": { "windup": 0.82, "strike": 0.52, "damage": 21, "radius": 2.7, "knock": 11, "recover": 0.95, "lead": 0.25 },
     "spin": { "windup": 0.62, "strike": 0.42, "recover": 0.45, "candle_reach": 4.5, "damage": 14, "radius": 4.3, "knock": 12 },
     "frenzy": { "windup": 0.46, "strike": 0.40, "count": 3, "damage": 15, "between": 0.12, "recover": 1.9 },
-    "howl": { "windup": 1.0, "strike": 0.7, "recover": 0.4, "count": 3, "every": 26 }
+    "howl": { "windup": 1.0, "strike": 0.7, "recover": 0.4, "count": 3, "every": 26, "ring": [8.5, 7.0], "fall_after": 0.15, "fall_apart": 0.2 }
   },
   "waves": {
     "nave": [
@@ -97,10 +99,10 @@
       { "how": "fall", "left": 1, "foes": [["hugger", -9.0, -61.5], ["hugger", 6.0, -54.0], ["litter", -1.0, -63.0], ["litter", 1.0, -63.0], ["litter", 0.0, -50.0]] }
     ],
     "font": [
-      { "how": "wait", "foes": [["weeper", -50.5, -62.5], ["weeper", -49.0, -51.0], ["litter", -44.0, -65.0], ["litter", -42.0, -66.0]] },
+      { "how": "wait", "foes": [["weeper", -50.5, -62.5], ["weeper", -49.0, -51.0], ["litter", -44.0, -65.0], ["litter", -42.0, -66.0], ["litter", -43.0, -63.6]] },
       { "how": "fall", "left": 0, "foes": [["weeper", -54.0, -58.0], ["litter", -40.0, -50.0], ["litter", -38.5, -62.0], ["litter", -47.0, -67.5]] },
       { "how": "fall", "left": 0, "foes": [["hugger", -40.0, -64.0], ["litter", -38.5, -52.0], ["litter", -40.0, -50.0], ["litter", -42.0, -67.0]] },
-      { "how": "fall", "left": 0, "foes": [["weeper", -53.0, -65.0], ["weeper", -52.0, -50.0], ["hugger", -40.0, -64.0], ["litter", -38.5, -52.0]] }
+      { "how": "fall", "left": 0, "foes": [["weeper", -53.0, -65.0], ["weeper", -52.0, -50.0], ["hugger", -40.0, -64.0]] }
     ]
   },
   "camera": { "yaw": 45, "pitch": 50, "fov": 30, "distance": 18.5, "boss_distance": 23, "follow": 5.0 }

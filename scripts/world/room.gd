@@ -95,14 +95,15 @@ func _begin() -> void:
 
 func _send(w: Dictionary) -> void:
 	var i := 0
+	var n: Dictionary = Balance.data.enemies
 	for f: Array in w.foes:
 		var at := Vector3(f[1], 0, f[2])
 		var e := spawn(f[0], at)
 		match String(w.how):
 			"fall":
-				e.fall_in(0.25 + 0.22 * i)
+				e.fall_in(float(n.fall_after) + float(n.fall_apart) * i)
 			"prowl":
-				e.fall_in(0.1 + 0.15 * i)
+				e.fall_in(float(n.prowl_after) + float(n.prowl_apart) * i)
 				e.awake = false
 		i += 1
 

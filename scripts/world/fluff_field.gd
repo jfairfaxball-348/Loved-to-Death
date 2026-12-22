@@ -81,12 +81,12 @@ func _physics_process(dt: float) -> void:
 		var p := _p[i]
 		var v := _v[i]
 		var near := INF
-		if there and _age[i] > (0.35 if _on[i] == 1 else 0.16):
+		if there and _age[i] > (float(b.wait) if _on[i] == 1 else 0.16):
 			var to := who.global_position + Vector3(0, 0.6, 0) - p
 			near = to.length()
 			if near < float(b.pull_radius) or _on[i] == 2:
 				v = v.lerp(to.normalized() * float(b.pull_speed), minf(1.0, dt * 9.0))
-				if near < 0.55:
+				if near < float(b.touch):
 					_on[i] = 0
 					_hide(i)
 					if _worth[i] > 0.0:

@@ -112,8 +112,9 @@ func _physics_process(dt: float) -> void:
 	_mesh.rotation = _mesh.rotation.lerp(r[0], minf(1.0, dt * 14.0))
 	_mesh.position.y = lerpf(_mesh.position.y, r[1], minf(1.0, dt * 14.0))
 	_mesh.scale = _mesh.scale.move_toward(Vector3.ONE * 1.12, dt * 2.5)
-	if spent and _age > 2.5 or (not keep and _age > 60.0):
+	var stays: float = Balance.data.sew.floor_seconds
+	if spent and _age > 2.5 or (not keep and _age > stays):
 		_mesh.scale = _mesh.scale.move_toward(Vector3.ZERO, dt * 3.0)
 		_halo.visible = false
-		if _age > (3.4 if spent else 61.0):
+		if _age > (3.4 if spent else stays + 1.0):
 			queue_free()
