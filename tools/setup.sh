@@ -3,8 +3,8 @@
 # The Linux half is the script from BRIEF.md section 3. The Windows half does the
 # same job from Git Bash, because the demo was actually built on John's Windows PC.
 set -euo pipefail
-V=4.8
-T="$HOME/tools"
+. "$(dirname "$0")/env.sh"
+T="$TOOLS"
 URL="https://github.com/godotengine/godot/releases/download/$V-stable"
 TEMPLATES="templates/version.txt
 templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe
@@ -24,7 +24,6 @@ MINGW*|MSYS*|CYGWIN*)
     mv "$G/Godot_v$V-stable_win64_console.exe" "$G/godot_console.exe"
     rm -f "$G/godot.zip"
   fi
-  GODOT="$G/godot_console.exe"
   ;;
 *)
   TPL="$HOME/.local/share/godot/export_templates/$V.stable"
@@ -37,7 +36,6 @@ MINGW*|MSYS*|CYGWIN*)
   if ! command -v xvfb-run >/dev/null || ! ls /usr/share/vulkan/icd.d/lvp_icd* >/dev/null 2>&1; then
     apt-get update -qq && apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
   fi
-  GODOT="$T/godot"
   ;;
 esac
 
@@ -49,5 +47,5 @@ if [ ! -f "$TPL/windows_release_x86_64.exe" ] || [ ! -f "$TPL/linux_release.x86_
 fi
 
 "$GODOT" --version
-uv run --no-project --python 3.13 --with bpy==5.3.1 python -c "import bpy; print('Blender', bpy.app.version_string)"
+blender_py -c "import bpy; print('Blender', bpy.app.version_string)"
 echo SETUP OK

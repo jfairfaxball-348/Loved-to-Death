@@ -1,0 +1,145 @@
+class_name Benchmark
+extends Node
+## Plays the busiest room and then the boss fight, half a minute each, and writes down how fast it ran.
+##   -- --benchmark                  writes benchmark.txt beside the exe
+##   -- --benchmark --out=FILE --seconds=N
+
+const PLACES := [4, 5]
+const WEAR := {&"head": &"bear_head", &"arm_l": &"elephant_arm", &"arm_r": &"rabbit_arm", &"legs": &"rabbit_legs"}
+
+var each := 30.0
+var _bot: Bot
+var _t := 0.0
+var _place := -1
+var _frames: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+var _code: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+var _draws := [0, 0]
+var _tris := [0, 0]
+var _vram := [0, 0]
+var _last := 0
+var _phys_from := 0
+var _phys := 0
+var _code_from := 0
+var _late := Late.new()
+
+
+## Runs after everything else, to close the stopwatch.
+class Late:
+	extends Node
+	var owner_: Benchmark
+	func _process(_dt: float) -> void:
+		owner_.close_frame()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = -10000
+	process_physics_priority = -10000
+	each = float(Game.args.get("seconds", "60")) / 2.0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	_late.owner_ = self
+	_late.process_priority = 10000
+	add_child(_late)
+	Game.main.menus.hide_all()
+	Game.main.begin()
+	await get_tree().create_timer(2.5).timeout
+	_bot = Bot.new()
+	_bot.report = false
+	Game.main.add_child(_bot)
+	_go(0)
+
+
+func _go(i: int) -> void:
+	_place = i
+	_t = -1.5
+	Game.main.skip_to(PLACES[i], WEAR)
+
+
+func _physics_process(_dt: float) -> void:
+	_phys_from = Time.get_ticks_usec()
+
+
+func _process(dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	_phys = now - _phys_from if _phys_from > 0 else 0
+	_phys_from = 0
+	_code_from = now
+	if _place < 0:
+		_last = now
+		return
+	_t += dt / maxf(Engine.time_scale, 0.01)
+	if _t >= 0.0 and _last > 0:
+		_frames[_place].append((now - _last) / 1000.0)
+	_last = now
+	var room := Game.level.rooms[PLACES[_place]]
+	if room.state == Room.State.WON:
+		room.state = Room.State.QUIET
+		Game.level.restore()
+		Game.main.skip_to(PLACES[_place], WEAR)
+	if _t >= each:
+		if _place + 1 < PLACES.size():
+			_go(_place + 1)
+		else:
+			_write()
+
+
+func close_frame() -> void:
+	if _place < 0 or _t < 0.0:
+		return
+	_code[_place].append((Time.get_ticks_usec() - _code_from + _phys) / 1000.0)
+	_draws[_place] = maxi(_draws[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	_tris[_place] = maxi(_tris[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	_vram[_place] = maxi(_vram[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED))
+
+
+func _mean(a: PackedFloat32Array) -> float:
+	var s := 0.0
+	for x in a:
+		s += x
+	return s / maxf(1.0, a.size())
+
+
+func _write() -> void:
+	set_process(false)
+	_place = -1
+	var out := PackedStringArray()
+	out.append("Loved to Death benchmark")
+	out.append("graphics card: %s" % RenderingServer.get_video_adapter_name())
+	out.append("processor: %s" % OS.get_processor_name())
+	out.append("resolution: %s" % str(get_viewport().get_texture().get_size() if DisplayServer.get_name() != "headless" else Vector2i.ZERO))
+	var all := PackedFloat32Array()
+	var data := {}
+	for i in PLACES.size():
+		all.append_array(_frames[i])
+		var name_: String = LevelData.NAMES[PLACES[i]]
+		out.append("")
+		out.append(name_)
+		out.append_array(_speeds(_frames[i]))
+		out.append("  most draw calls: %d" % _draws[i])
+		out.append("  most triangles: %d" % _tris[i])
+		out.append("  most video memory: %.0f MB" % (_vram[i] / 1048576.0))
+		out.append("  script and physics time: %.2f ms average" % _mean(_code[i]))
+		data[name_] = {draws = _draws[i], triangles = _tris[i], vram_mb = snappedf(_vram[i] / 1048576.0, 0.1), code_ms = snappedf(_mean(_code[i]), 0.001), frames = _frames[i].size()}
+	out.append("")
+	out.append("Overall")
+	out.append_array(_speeds(all))
+	var path: String = Game.args.get("out", OS.get_executable_path().get_base_dir().path_join("benchmark.txt"))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string("\n".join(out) + "\n")
+		f.close()
+	print("\n".join(out))
+	print("BENCHMARK RESULT ", JSON.stringify(data))
+	print("written to ", path)
+	Game.leave()
+
+
+func _speeds(ms: PackedFloat32Array) -> PackedStringArray:
+	var a := ms.duplicate()
+	a.sort()
+	var worst := maxi(1, a.size() / 100)
+	var slow := 0.0
+	for i in worst:
+		slow += a[a.size() - 1 - i]
+	return PackedStringArray(["  average fps: %.1f" % (1000.0 / maxf(0.001, _mean(ms))), "  1%% low fps: %.1f" % (1000.0 / maxf(0.001, slow / worst))])
