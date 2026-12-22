@@ -581,6 +581,8 @@ func _try_part(id: StringName, slot: StringName) -> void:
 		most.flew = most.flew or p.flying
 	var lost := 90.0 - ahead.stuffing
 	var moved := p.global_position.distance_to(from)
+	# "Heavy", "slow" and "strong" mean next to the other parts, so the numbers can be tuned freely.
+	var acts: Dictionary = Balance.data.acts
 	match a:
 		&"none":
 			check(label + " does nothing", began == &"" and lost == 0.0, "no attack, no damage")
@@ -611,9 +613,9 @@ func _try_part(id: StringName, slot: StringName) -> void:
 		&"hop":
 			check(label + " hops far, over an enemy", began == a and moved > 4.5 and most.flew and most.hop > 1.2 and p.global_position.x > was.x + 1.0, "%.1f m, %.1f m high" % [moved, most.hop])
 		&"bite":
-			check(label + " bites one hard and restores 10", began == a and lost >= 35.0 and side.stuffing == 90.0 and absf(p.stuffing - 60.0 + 77.0 * TICK * 0.8 - 10.0) < 0.3, "%.0f damage, %+.1f stuffing before leaking" % [lost, p.stuffing - 60.0 + 77.0 * TICK * 0.8])
+			check(label + " bites one hard and restores 10", began == a and lost > 1.5 * maxf(acts.slam.damage, maxf(acts.sweep.damage, acts.jab.damage)) and side.stuffing == 90.0 and absf(p.stuffing - 60.0 + 77.0 * TICK * 0.8 - 10.0) < 0.3, "%.0f damage, %+.1f stuffing before leaking" % [lost, p.stuffing - 60.0 + 77.0 * TICK * 0.8])
 		&"slam":
-			check(label + " hurts an area and throws them back", began == a and lost > 20.0 and side.stuffing < 90.0 and ahead.global_position.distance_to(was) > 0.15, "%.0f and %.0f damage, thrown %.1f m" % [lost, 90.0 - side.stuffing, ahead.global_position.distance_to(was)])
+			check(label + " is slow, hurts an area and throws them back", began == a and lost >= 1.5 * float(acts.sweep.damage) and side.stuffing < 90.0 and float(acts.slam.windup) > maxf(acts.sweep.windup, maxf(acts.jab.windup, acts.combo.windup)) and ahead.global_position.distance_to(was) > 0.15, "%.0f and %.0f damage, thrown %.1f m" % [lost, 90.0 - side.stuffing, ahead.global_position.distance_to(was)])
 		&"barge":
 			check(label + " knocks them down", began == a and moved > 2.0 and lost > 0.0 and most.stun > 0.8, "%.0f damage, down for %.1f s" % [lost, most.stun])
 		&"spray":
@@ -649,7 +651,7 @@ func _try_part(id: StringName, slot: StringName) -> void:
 				await _use(slot, ahead.global_position)
 				await ticks(26)
 				blows.append(90.0 - ahead.stuffing)
-			check(label + " is a strong three-hit combo", began == a and blows[0] > 13.0 and blows[1] > 13.0 and blows[2] > blows[0] * 1.5, "%.0f, %.0f, %.0f" % [blows[0], blows[1], blows[2]])
+			check(label + " is a strong three-hit combo", began == a and blows[0] > float(acts.sweep.damage) and blows[1] > float(acts.sweep.damage) and blows[2] > blows[0] * 1.5 and blows[0] + blows[1] + blows[2] > 2.0 * float(acts.slam.damage), "%.0f, %.0f, %.0f" % [blows[0], blows[1], blows[2]])
 
 
 func _golden_arm() -> void:
@@ -673,7 +675,7 @@ func _level() -> void:
 	for i in LevelData.ROOMS.size():
 		var r: Dictionary = LevelData.ROOMS[i]
 		says = says and r.says.size() in [1, 2]
-	for w: Dictionary in LevelData.ROOMS[1].waves:
+	for w: Dictionary in Balance.data.waves.nave:
 		var n: int = w.foes.size()
 		packs.append(str(n))
 		fair = fair and n >= 3 and n <= 5
@@ -697,7 +699,7 @@ func _doors() -> void:
 	var shut := room.entry.shut and room.exit.shut
 	var sealed := not main.level.nav.clear(Vector3(0, 0, -40), Vector3(0, 0, -44.5))
 	var n := 0
-	var waves := room.data.waves.size() as int
+	var waves := room.waves().size()
 	for i in 60 * 60:
 		p.stuffing = 100.0
 		p.immune = 1.0

@@ -35,7 +35,7 @@ func _physics_process(dt: float) -> void:
 		for p in Game.plushies:
 			if not p.dead and not p.flying:
 				var d := p.global_position - global_position
-				if Vector2(d.x, d.z).length() < reach * 0.88 + p.radius * 0.35:
+				if Vector2(d.x, d.z).length() < reach * float(Balance.data.candle.patch_touch) + p.radius * 0.35:
 					p.ignite()
 	_heat = move_toward(_heat, 1.0 if left > 0.4 else 0.0, dt * (4.0 if left > 0.4 else 1.6))
 	_p.set_instance_shader_parameter(&"heat", _heat)

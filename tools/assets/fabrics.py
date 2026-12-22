@@ -148,6 +148,7 @@ ARRAY_IMPORT = '''[remap]
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="{uid}"
 
 [deps]
 
@@ -167,6 +168,27 @@ slices/vertical=2
 '''
 
 
+# Fixed names, so that rebuilding leaves the project exactly as it was.
+UIDS = {'fabric_albedo.png': 'uid://dhbsn7ef3dost', 'fabric_normal.png': 'uid://c87hv8473dlqg'}
+NOISE_IMPORT = '''[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bbvfe7t38hovp"
+
+[deps]
+
+source_file="res://assets/textures/noise.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+mipmaps/limit=-1
+detect_3d/compress_to=0
+'''
+
+
 def build(folder):
     maps = [f() for f in (felt, fleece, corduroy, velvet, cardboard, weave, smooth, stuffing)]
     alb = [np.dstack([np.clip(a, 0, 1), np.clip(r, 0, 1)]) for a, r, _, _ in maps]
@@ -175,11 +197,14 @@ def build(folder):
         sheet = np.concatenate([np.concatenate(tiles[r * 4:r * 4 + 4], axis=1) for r in range(2)], axis=0)
         write_png(f'{folder}/{name}', sheet)
         with open(f'{folder}/{name}.import', 'w', newline='\n') as f:
-            f.write(ARRAY_IMPORT.format(name=name))
+            f.write(ARRAY_IMPORT.format(name=name, uid=UIDS[name]))
         print('TEXTURE', name, sheet.shape, flush=True)
     # Soft noise used by fog cards, water, dissolve and flames.
     n = np.dstack([band(8, 60, 31), band(3, 20, 32), band(20, 120, 33), band(1, 6, 34)])
     write_png(f'{folder}/noise.png', n)
+    # Several shaders read its blurred versions, which Godot only makes when asked.
+    with open(f'{folder}/noise.png.import', 'w', newline='\n') as f:
+        f.write(NOISE_IMPORT)
     print('TEXTURE noise.png', flush=True)
     yy, xx = np.mgrid[0:N, 0:N] / N
     x, z = (xx - 0.5) * 2, 1 - yy

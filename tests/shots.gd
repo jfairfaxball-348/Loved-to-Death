@@ -17,7 +17,7 @@ func _ready() -> void:
 	out = Game.args.get("out", out)
 	only = String(Game.args.get("only", "")).split(",", false)
 	Game.args["shots"] = "1"
-	Game.args["seed"] = "7"
+	Game.args["seed"] = Game.args.get("seed", "7")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -27,8 +27,8 @@ func _ready() -> void:
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await until(func() -> bool: return main.menus.title.visible)
-	for s: String in ["title", "box", "nave", "chapel", "sewing", "font", "altar", "litter", "hugger", "weeper", "fire", "rip", "sew", "hud", "died", "boss", "ending", "pause", "strips"]:
-		if (only.is_empty() and s != "strips") or s in only:
+	for s: String in ["title", "box", "nave", "chapel", "sewing", "font", "altar", "litter", "hugger", "weeper", "fire", "rip", "sew", "hud", "died", "boss", "ending", "pause", "strips", "run"]:
+		if (only.is_empty() and s not in ["strips", "run"]) or s in only:
 			await call("_" + s)
 	print("SHOTS OK: %d" % taken)
 	Game.leave()
@@ -187,11 +187,9 @@ func _rip() -> void:
 	await secs(0.9)
 	await save("loose")
 	p._try_rip()
-	await until(func() -> bool: return p._torn)
-	for i in 4:
-		await get_tree().process_frame
+	await until(func() -> bool: return p._torn and Engine.time_scale < 0.1)
 	await save("rip")
-	await secs(0.12)
+	await secs(0.25)
 	await save("rip_after")
 
 
@@ -280,7 +278,7 @@ func _ending() -> void:
 	if main.level.here != 5:
 		main._met = true
 		p = await stage(5, Vector3(-48.0, 0, -86.0), MIXED, 40.0)
-		await until(func() -> bool: return not Game.cutscene)
+		await until(func() -> bool: return is_instance_valid(main.level.rooms[5].boss) and main.level.rooms[5].state == Room.State.FIGHT and not Game.cutscene)
 		p.rig.set_part(&"arm_r", &"fox_arm")
 		var b := main.level.rooms[5].boss
 		p.immune = 999.0
@@ -299,13 +297,13 @@ func _ending() -> void:
 				return n
 		return null
 	await until(func() -> bool: return heart.call() != null and (heart.call() as DroppedPart).can_sew())
+	p.rig.set_part(&"head", &"scrap_head")
 	p.global_position = (heart.call() as DroppedPart).global_position + Vector3(0.5, 0, 0.5)
 	Input.action_press(&"use")
 	await until(func() -> bool: return p.sew_t > 0.7)
 	await save("ending_last_stitch")
 	await until(func() -> bool: return main.ended)
 	Input.action_release(&"use")
-	Game.stats = {time = 487.0, rips = 21, sewn = 9, lost = 4, deaths = 1, spilled = 731.0, lowest = 6.0, kills = 41, lows = 3, why = {}}
 	await secs(5.6)
 	await save("ending_loved")
 	await until(func() -> bool: return main.menus.card.visible)
@@ -352,5 +350,52 @@ func strip(file: String, n: int, ticks: int) -> void:
 		for t in ticks:
 			await get_tree().physics_frame
 	sheet.save_png("%s/%s.png" % [out, file])
+	taken += 1
+	print("SHOT ", file)
+
+
+## The bot plays the whole demo and is photographed as it goes. Only the frames around each picture are drawn,
+## so it takes about a minute. Everything in these pictures, the numbers on the last card included, really happened.
+##   godot --fixed-fps 60 ... res://tests/shots.tscn -- --only=run --seed=1
+func _run() -> void:
+	var bot := Bot.new()
+	bot.report = false
+	main.add_child(bot)
+	RenderingServer.render_loop_enabled = false
+	var got := {}
+	while not main.menus.card.visible:
+		await get_tree().process_frame
+		var p := main.player
+		if not is_instance_valid(p) or not main.playing:
+			continue
+		var b := main.level.rooms[5].boss
+		var now := {
+			"run_1_first_rip": [p.mode == Player.Mode.RIP, func() -> bool: return Engine.time_scale < 0.1],
+			"run_2_first_sewing": [p.mode == Player.Mode.SEW and p.sew_t > 0.3, func() -> bool: return p.sew_t > 0.8 or p.mode != Player.Mode.SEW],
+			"run_3_running_low": [p.stuffing < 22.0 and not p.dead and Game.stats.time > 60.0, func() -> bool: return true],
+			"run_4_chapel": [main.level.here == 2 and main.level.rooms[2].state == Room.State.FIGHT and main.level.rooms[2].wave == 3, func() -> bool: return true],
+			"run_5_font": [main.level.here == 4 and main.level.rooms[4].state == Room.State.FIGHT and main.level.rooms[4].wave == 2, func() -> bool: return true],
+			"run_6_favourite": [main.level.here == 5 and is_instance_valid(b) and b.phase == 2 and b.act != &"" and p.rig.parts.values().has(&"fox_arm"), func() -> bool: return true],
+			"run_7_last_rip": [is_instance_valid(b) and b.held, func() -> bool: return Engine.time_scale < 0.1],
+			"run_8_loved": [main.ended and main.hud.said() == "You are loved.", func() -> bool: return true],
+		}
+		for k: String in now:
+			if now[k][0] and not got.has(k):
+				got[k] = true
+				await _snap(k, now[k][1])
+	for i in 110:
+		await get_tree().process_frame
+	await _snap("run_9_card", func() -> bool: return true)
+	print("RUN ", JSON.stringify(Game.stats))
+	RenderingServer.render_loop_enabled = true
+
+
+func _snap(file: String, ready: Callable) -> void:
+	var n := 0
+	while n < 24 or (not ready.call() and n < 120):
+		await get_tree().process_frame
+		RenderingServer.force_draw(false, 1.0 / 60.0)
+		n += 1
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, file])
 	taken += 1
 	print("SHOT ", file)

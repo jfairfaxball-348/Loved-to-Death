@@ -12,10 +12,10 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 4. **Particle recipes are made once and kept.** When the last particle material of a kind is freed, Godot
    throws its shader away and compiles it again next time. That froze the game for half a second at every
    Weeper spray. One of everything is also shown under the floor while the title is up.
-5. **Windows uses Direct3D 12.** On this laptop (Intel and NVIDIA graphics together) an empty Godot project
-   with one cube, v-sync on, ran at 21 to 22 fps with 9 to 11 half-second freezes under Vulkan, and at 58 fps
-   with none under Direct3D 12. Nobody was at the PC, so the display may have been idling.
-   This did not cure the game: with v-sync off it still freezes under Direct3D 12 (see PROGRESS).
+5. **Windows uses Direct3D 12.** It was chosen because Vulkan froze and Direct3D 12 seemed not to. That evidence
+   turned out to be worthless: the laptop's lid was shut the whole time, and Windows was sending pictures to a
+   panel that was switched off (see 14). Measured fairly, the two are about equal (Direct3D 12 averages 115 fps
+   and Vulkan 112), so the choice stands, but not for the reason first given.
 6. **The Favourite's ribbon is blue.** A white fox with a red bow and yellow eyes was too close to an existing
    game character. It also leaves the heart as the only red thing in it.
 7. **Low pillars on the camera side** of the Nave and the Altar, because tall ones hid Scrap and the HUD.
@@ -29,3 +29,27 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 12. **The player does the last sewing** (hold E on the heart). Once the heart is out, Scrap can run low but
     not out, so nobody loses after winning.
 13. **The Favourite sheds stuffing** as it is hurt, or a long fight could not be survived.
+14. **The half-second freezes were the closed lid, not the game.** With the lid shut, sending a frame to the screen
+    stalls for about 500 ms every so often while the graphics card sits idle. The same frames, drawn in full but
+    not sent to the screen (`--benchmark --unseen`), had no stalls in 40 s. Check C7 uses `--unseen` for that
+    reason. `Benchmark.bat` shows the game normally, so the fps it reports needs the lid open.
+15. **Balance, second pass.** Bot runs were too short and too safe. Scrap's blows are weaker, the attic toys hit
+    harder and more often, The Favourite has 1,500 stuffing, the Candle Chapel and the Font have four waves each.
+    Nothing the brief fixes was changed (leak, fluff, rip, sew, stitches, statuses, health of the three enemies).
+16. **Holding the mouse takes over again after WASD or Shift.** "WASD overrides mouse" used to cancel the held
+    button for good, and Scrap could stand swinging at nothing. Now it overrides only while it is down.
+17. **Part tests compare parts with each other** (a bite beats any arm, a slam is the slowest and shoves furthest)
+    instead of repeating the damage numbers, so changing `data/balance.json` does not break them.
+18. **A seed repeats exactly.** Runs with the same seed used to drift apart, because a torn-off part started its
+    flight from the swaying, randomly animated joint. It now starts from the joint at rest, and sounds have their
+    own random numbers. Twelve part-runs recorded twice matched line for line.
+19. **All gameplay numbers, waves included, moved to `data/balance.json`.** Checked by the same twelve runs: moving
+    them changed nothing. What stays in code is how things look and sound, and where the rooms' furniture stands.
+20. **Water stands on the crypt floor as well as in the pool.** One round pool did not read as a flooded crypt.
+    Puddles soak, and put out fire, exactly like the pool.
+21. **The rip freezes six ticks after the tear**, so that the frozen moment has the stuffing in the air.
+22. **A second golden arm is possible.** Come apart after sewing it on, and The Favourite tears again while Scrap
+    still wears the first one, because the brief says current parts are kept.
+23. **The narration uses a serif font already on the computer.** Nothing is downloaded or shipped.
+24. **The benchmark, the picture tests and the rule tests stand Scrap straight in a room.** The bot never does.
+25. **Enemies never leave their own room**, so a closed door can't shut one out of its fight.

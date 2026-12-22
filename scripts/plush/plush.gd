@@ -28,8 +28,8 @@ var dead := false
 var loose := false
 ## In the air: passes over other toys and can't be reached.
 var flying := false
-var accel := 40.0
-var turn := 14.0
+var accel := 0.0
+var turn := 0.0
 
 ## The attack in progress, if any.
 var act: StringName
@@ -50,6 +50,8 @@ var _shadow: MeshInstance3D
 
 func setup(body: StringName, wear: Dictionary, scale_: float, radius_: float) -> void:
 	kind = body
+	accel = Balance.data.body.accel
+	turn = Balance.data.body.turn
 	size = scale_
 	radius = radius_
 	rig = PlushRig.make(body, wear)
@@ -122,7 +124,8 @@ func take_hit(amount: float, from: Vector3, opts := {}) -> bool:
 		daze(opts.stun)
 	if opts.get("unravel", 0) > 0:
 		start_unravel()
-	rig.flash = 1.0
+	# Enough to feel the blow. The bigger the toy, the fainter, or a fast arm would make it strobe.
+	rig.flash = 0.6 / size
 	rig.jolt(minf(4.5, 1.6 + amount * 0.10), Vector2(randf_range(-1, 1), -1.0) * minf(3.0, 0.8 + amount * 0.06) / sqrt(weight))
 	Fx.burst(&"stuffing", centre() + dir * radius * 0.5, clampi(int(amount * 0.7) + 2, 3, 22), dir * 2.0)
 	was_hit(amount, from)
@@ -197,7 +200,7 @@ func tick_body(dt: float) -> void:
 	immune = maxf(0.0, immune - dt)
 	stun = maxf(0.0, stun - dt)
 	soak = maxf(0.0, soak - dt)
-	knock = knock.move_toward(Vector3.ZERO, dt * 26.0)
+	knock = knock.move_toward(Vector3.ZERO, dt * float(Balance.data.body.knock_fade))
 	if not dead:
 		var leak := leak_rate()
 		if unravel > 0.0:
@@ -211,7 +214,7 @@ func tick_body(dt: float) -> void:
 			if _burn_spread <= 0.0:
 				_burn_spread = s.burn_spread_every
 				for p in Game.plushies:
-					if p != self and not p.dead and p.burn <= 0.0 and gap(p) < float(s.burn_spread_radius) - 1.0:
+					if p != self and not p.dead and p.burn <= 0.0 and gap(p) < float(s.burn_spread_gap):
 						p.ignite()
 		if Game.level and Game.level.is_wet(global_position) and not flying:
 			soak_through()
@@ -267,15 +270,16 @@ func footstep() -> void:
 ## Toys are soft: they squash past each other instead of colliding.
 func _crowd() -> Vector3:
 	var push := Vector3.ZERO
+	var b: Dictionary = Balance.data.body
 	for p in Game.plushies:
 		if p == self or p.dead or p.flying:
 			continue
 		var d := global_position - p.global_position
 		d.y = 0.0
-		var want := (radius + p.radius) * 0.92
+		var want := (radius + p.radius) * float(b.crowd_gap)
 		var l := d.length()
 		if l < want:
-			push += (d / l if l > 0.01 else Vector3(1, 0, 0)) * (want - l) * 9.0 * p.weight / (weight + p.weight)
+			push += (d / l if l > 0.01 else Vector3(1, 0, 0)) * (want - l) * float(b.crowd_push) * p.weight / (weight + p.weight)
 	return push
 
 

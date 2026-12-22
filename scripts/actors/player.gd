@@ -32,6 +32,7 @@ var _prey: Array[Plush] = [null, null]
 var _use_spent := false
 var _rip_t := 0.0
 var _torn := false
+var _freeze := 0
 var _combo := 0
 var _combo_left := 0.0
 var _struck: Array[Plush] = []
@@ -48,8 +49,8 @@ func _ready() -> void:
 	var b: Dictionary = Balance.data.player
 	max_stuffing = b.max_stuffing
 	stuffing = max_stuffing
+	setup(&"scrap", {&"arm_l": &"scrap_stump"}, 1.0, b.radius)
 	accel = b.accel
-	setup(&"scrap", {&"arm_l": &"scrap_stump"}, 1.0, 0.42)
 	Game.player = self
 
 
@@ -179,8 +180,8 @@ func _tick_free(dt: float) -> void:
 		if act == &"spray" and phase == 1:
 			_spray_beat -= dt
 			if _spray_beat <= 0.0:
-				_spray_beat = 0.1
-				spray_cone(act_data.reach, act_data.arc, float(act_data.damage) / 7.0, act_data.knock)
+				_spray_beat = act_data.beat
+				spray_cone(act_data.reach, act_data.arc, float(act_data.damage) * float(act_data.beat) / float(act_data.strike), act_data.knock)
 		wish *= float(Balance.data.player.act_speed)
 	elif wish.length() > 0.1:
 		facing = wish.normalized()
@@ -197,17 +198,14 @@ func _wish() -> Vector3:
 	for i in 2:
 		if Input.is_action_just_pressed(ARM_KEYS[i]):
 			_prey[i] = hover()
-			if keys or stand:
-				_hold[i] = Hold.STAND
-			elif _prey[i]:
+			if _prey[i]:
 				_hold[i] = Hold.CHASE
 			else:
-				_hold[i] = Hold.WALK if i == 0 else Hold.STAND
+				_hold[i] = Hold.WALK if i == 0 and not keys and not stand else Hold.STAND
 		elif not Input.is_action_pressed(ARM_KEYS[i]):
 			_hold[i] = Hold.NONE
-		if (keys or stand) and _hold[i] in [Hold.WALK, Hold.CHASE]:
-			_hold[i] = Hold.STAND
-		match _hold[i]:
+		# Keys and Shift overrule the mouse only while they are down. Let go, and it takes over again.
+		match Hold.STAND if (keys or stand) and _hold[i] != Hold.NONE else _hold[i]:
 			Hold.STAND:
 				use_part(ARMS[i], flat_to(aim()))
 			Hold.WALK:
@@ -216,10 +214,10 @@ func _wish() -> Vector3:
 			Hold.CHASE:
 				var p := _prey[i]
 				if not is_instance_valid(p) or p.dead:
-					_prey[i] = _nearest(3.5)
+					_prey[i] = _nearest(Balance.data.player.next_target_within)
 					if _prey[i] == null:
 						_hold[i] = Hold.NONE
-				elif gap(p) <= reach_of(ARMS[i]) * 0.82:
+				elif gap(p) <= reach_of(ARMS[i]) * float(Balance.data.player.strike_within):
 					use_part(ARMS[i], flat_to(p.global_position))
 				elif not keys:
 					wish = _toward(p.global_position)
@@ -272,12 +270,12 @@ func use_part(slot: StringName, dir: Vector3) -> bool:
 	var clip := a
 	if a == &"combo":
 		_combo = (_combo + 1) % 3 if _combo_left > 0.0 else 0
-		_combo_left = 0.8
+		_combo_left = d.window
 		clip = [&"combo_a", &"combo_b", &"combo_c"][_combo]
 	if dir.length() < 0.05:
 		dir = facing
 	if d.has("arc") or d.has("radius"):
-		dir = _assist(dir.normalized(), float(d.get("reach", 2.0)) + 1.0) if slot != &"legs" else dir
+		dir = _assist(dir.normalized(), float(d.get("reach", 2.0)) + float(Balance.data.player.aim_bend_reach)) if slot != &"legs" else dir
 	begin_act(a, d, dir, clip, 1 if slot == &"arm_r" else -1, slot)
 	immune = maxf(immune, float(d.get("immune", 0.0)))
 	_struck.clear()
@@ -289,7 +287,7 @@ func use_part(slot: StringName, dir: Vector3) -> bool:
 ## Bend a swing towards an enemy that is nearly in line with it.
 func _assist(dir: Vector3, reach: float) -> Vector3:
 	var best := dir
-	var score := 0.62
+	var score: float = Balance.data.player.aim_bend
 	for p in Game.plushies:
 		if p.team == team or p.dead or gap(p) > reach:
 			continue
@@ -303,6 +301,7 @@ func _assist(dir: Vector3, reach: float) -> Vector3:
 func strike() -> void:
 	var d := act_data
 	var slot := act_slot
+	var stop: Dictionary = Balance.data.hit_stop
 	var o := {knock = d.get("knock", 0.0), stun = d.get("stun", 0.0), unravel = d.get("unravel", 0)}
 	if d.has("soaked_factor"):
 		o.soaked_factor = d.soaked_factor
@@ -318,7 +317,7 @@ func strike() -> void:
 			if got.size() > 0:
 				var big := act == &"sweep" or act == &"combo" or act == &"butt"
 				Sfx.at(&"thump" if big else &"pat", got[0].global_position, -3.0 if big else -7.0)
-				Game.hit_stop(3 if big else 2)
+				Game.hit_stop(int(stop.heavy if big else stop.light))
 				Game.camera.kick(0.10 if big else 0.04, act_dir)
 		&"slam":
 			var at := global_position + act_dir * float(d.reach)
@@ -326,7 +325,7 @@ func strike() -> void:
 			Fx.shockwave(at, d.radius)
 			Sfx.at(&"slam", at, 0.0)
 			Game.camera.kick(0.30, Vector3.DOWN)
-			Game.hit_stop(5 if got.size() > 0 else 1)
+			Game.hit_stop(int(stop.slam) if got.size() > 0 else 1)
 			rig.jolt(2.0)
 		&"shriek":
 			for p in foes():
@@ -347,7 +346,7 @@ func strike() -> void:
 			if best and best.take_hit(d.damage, global_position, o):
 				gain(d.restore)
 				Fx.fly_fluff(best.centre(), self, 5)
-				Game.hit_stop(6)
+				Game.hit_stop(int(stop.bite))
 				Game.camera.kick(0.22, act_dir)
 				Sfx.at(&"tear", best.global_position, -6.0, 1.3)
 			Sfx.at(&"bite", global_position, -2.0)
@@ -379,11 +378,11 @@ func _travel(dt: float) -> void:
 	move(vel, dt)
 	if act == &"barge":
 		for p in foes():
-			if p not in _struck and gap(p) < 0.35:
+			if p not in _struck and gap(p) < float(act_data.touch):
 				_struck.append(p)
 				if p.take_hit(act_data.damage, global_position, {knock = act_data.knock, stun = act_data.stun}):
 					Sfx.at(&"thump", p.global_position, -1.0)
-					Game.hit_stop(4)
+					Game.hit_stop(int(Balance.data.hit_stop.barge))
 					Game.camera.kick(0.2, act_dir)
 
 
@@ -425,8 +424,8 @@ func was_hit(amount: float, _from: Vector3) -> void:
 	immune = maxf(immune, float(Balance.data.player.hurt_immune))
 	Game.camera.kick(0.12 + amount * 0.012, -flat_to(_from).normalized())
 	Sfx.at(&"hurt", global_position, -3.0)
-	if amount >= 9.0:
-		Game.hit_stop(3)
+	if amount >= float(Balance.data.hit_stop.hurt_from):
+		Game.hit_stop(int(Balance.data.hit_stop.hurt))
 	if mode == Mode.SEW:
 		_stop_sew()
 		_use_spent = true
@@ -469,7 +468,7 @@ func revive(at: Vector3) -> void:
 	rig.fill = 1.0
 	rig.jolt(3.0)
 	calm()
-	immune = 1.0
+	immune = Balance.data.player.restart_immune
 	for s in PlushRig.SLOTS:
 		cool[s] = 0.0
 		stitches[s] = float(Balance.data.player.restart_stitches) if not Parts.is_bare(rig.parts[s]) else float(Balance.data.stitches.max)
@@ -539,12 +538,18 @@ func _tick_rip(dt: float) -> void:
 		if not _torn:
 			_torn = true
 			_tear()
+			# Let it burst first, then stop the world with everything in the air.
+			_freeze = int(r.freeze_after)
+		elif _freeze > 0:
+			_freeze -= 1
+			if _freeze == 0:
+				Game.hit_stop(int(r.freeze), 0.02)
 		rig.clip_t = minf(2.4, 1.6 + 0.8 * (_rip_t - float(r.tear_at)) / 0.2)
 	move(Vector3.ZERO, dt)
 	if _rip_t >= float(r.time):
 		mode = Mode.FREE
 		rig.clip = &""
-		immune = 0.25
+		immune = r.immune_after
 
 
 func _tear() -> void:
@@ -555,13 +560,13 @@ func _tear() -> void:
 	rip_target.torn(self)
 	gain(Balance.data.fluff.rip_gain)
 	Fx.fly_fluff(at, self, 8)
+	Fx.burst(&"gush", at, 44, Vector3.UP)
 	Fx.burst(&"stuffing", at, 24, -facing * 2.5 + Vector3.UP * 2.0)
 	Fx.burst(&"stuffing", at, 24, Vector3.UP * 4.0)
 	Fx.burst(&"thread", at, 14, Vector3.UP * 3.0)
 	Fx.burst(&"button", at, 4, Vector3.UP * 3.0)
 	Sfx.at(&"tear", at, 3.0)
 	Sfx.at(&"squeak", at, -4.0, 1.25)
-	Game.hit_stop(9, 0.02)
 	Game.camera.kick(0.55, -facing)
 	Game.camera.punch(-3.2)
 	rig.jolt(-3.0, Vector2(0, 2.0))
@@ -677,8 +682,8 @@ func let_go(dir: Vector3) -> void:
 	if mode == Mode.HELD:
 		mode = Mode.FREE
 	holder = null
-	knock = dir * 7.0
-	immune = maxf(immune, 0.6)
+	knock = dir * float(Balance.data.player.let_go_knock)
+	immune = maxf(immune, Balance.data.player.let_go_immune)
 
 
 func _tick_held(dt: float) -> void:

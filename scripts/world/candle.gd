@@ -79,7 +79,7 @@ func topple(dir: Vector3) -> void:
 	t.tween_property(_pivot, "quaternion", Quaternion(axis, deg_to_rad(88)), 0.26).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.tween_callback(func() -> void:
 		_flame.visible = false
-		Game.level.fire_at(global_position + dir * 1.35, dir))
+		Game.level.fire_at(global_position + dir * float(Balance.data.candle.lands_at), dir))
 	Sfx.at(&"topple", global_position, -2.0)
 
 

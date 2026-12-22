@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, shadows_disabled, specular_disabled;
 // Still, cold and shallow. The noise is read from its blurred mip levels, so the surface rolls instead of glittering.
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+// Puddles, as (x, z, radius). With none, the whole surface is water.
+uniform vec3 spots[8];
+uniform int spot_count = 0;
 varying vec3 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -18,4 +21,14 @@ void fragment() {
 	EMISSION = vec3(0.16, 0.36, 0.46) * (0.20 * web + 0.16 * web2 + f * 0.30);
 	ROUGHNESS = 0.6;
 	ALPHA = 0.84;
+	if (spot_count > 0) {
+		float shore = 100.0;
+		for (int i = 0; i < spot_count; i++) shore = min(shore, length(p - spots[i].xy) - spots[i].z);
+		shore += (textureLod(noise_tex, p * 0.085, 3.0).r - 0.5) * 1.5;
+		// A bright lip where the water ends, and damp cloth round it.
+		float in_ = smoothstep(0.03, -0.05, shore);
+		EMISSION = EMISSION * in_ + vec3(0.20, 0.38, 0.46) * 0.34 * smoothstep(0.09, 0.0, abs(shore + 0.05));
+		ALBEDO *= mix(0.35, 1.0, in_);
+		ALPHA = mix(0.52 * smoothstep(0.75, 0.0, shore), 0.80, in_);
+	}
 }

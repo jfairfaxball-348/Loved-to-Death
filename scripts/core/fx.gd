@@ -3,6 +3,8 @@ extends Node
 
 const KINDS := {
 	&"stuffing": {mesh = "puff", size = [0.22, 0.62], life = 0.85, speed = [1.2, 4.2], gravity = -9.0, spread = 80.0, amount = 24, pool = 14, spin = 260.0},
+	# A rip: thrown out hard, then caught by the air, so it hangs there in a cloud.
+	&"gush": {mesh = "puff", size = [0.35, 0.95], life = 1.05, speed = [5.0, 15.0], gravity = -6.0, spread = 100.0, amount = 44, pool = 3, spin = 300.0, damp = [17.0, 24.0]},
 	&"thread": {mesh = "loose_thread", size = [0.6, 1.25], life = 0.9, speed = [1.5, 4.0], gravity = -8.0, spread = 85.0, amount = 16, pool = 8, spin = 420.0},
 	&"button": {mesh = "loose_button", size = [0.9, 1.5], life = 1.1, speed = [2.0, 5.0], gravity = -12.0, spread = 60.0, amount = 8, pool = 4, spin = 700.0},
 	&"dust": {glow = Color(0.42, 0.34, 0.44, 0.20), size = [0.5, 1.3], life = 0.9, speed = [0.6, 2.2], gravity = 0.4, spread = 88.0, amount = 16, pool = 8, spin = 0.0},
@@ -93,8 +95,9 @@ func _emitter(k: Dictionary) -> GPUParticles3D:
 	pm.gravity = Vector3(0, k.gravity, 0)
 	pm.scale_min = k.size[0]
 	pm.scale_max = k.size[1]
-	pm.damping_min = 0.4
-	pm.damping_max = 1.2
+	var damp: Array = k.get("damp", [0.4, 1.2])
+	pm.damping_min = damp[0]
+	pm.damping_max = damp[1]
 	pm.angular_velocity_min = -float(k.spin)
 	pm.angular_velocity_max = k.spin
 	pm.angle_max = 360.0
@@ -352,6 +355,7 @@ func warm_up(at: Vector3) -> void:
 	var trail := ThreadTrail.new()
 	here.add_child(trail)
 	trail.active = true
+	Strands.tie(here, trail, 1.0)
 	var t := here.create_tween()
 	t.tween_property(here, "position:x", at.x + 2.0, 1.2)
 	t.tween_callback(here.queue_free)

@@ -167,6 +167,12 @@ func set_part(slot: StringName, id: StringName) -> void:
 		leg_r = n.get_node("R")
 
 
+## Where a joint sits when nothing is moving, seen from the ground. Rules use this, never the animated joint:
+## the sway is random, and a game that depends on it can't be repeated from its seed.
+func joint_at_rest(slot: StringName) -> Vector3:
+	return (_home[slot] as Vector3) + (Vector3.ZERO if slot == &"legs" else Vector3(0, HIP, 0))
+
+
 ## The last thing Scrap sews on: a heart, on the outside, where everyone can see it.
 func wear_heart() -> void:
 	var h := Mats.model("heart")

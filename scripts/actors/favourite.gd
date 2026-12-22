@@ -6,9 +6,9 @@ signal phase_changed(phase: int)
 signal heart_taken
 
 var phase := 1
-var _rest := 1.6
+var _rest := 0.0
 var _last: StringName
-var _howl := 6.0
+var _howl := 0.0
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _left := 0
@@ -20,8 +20,10 @@ var _shed := 0.0
 
 func _ready() -> void:
 	become(&"fox", "favourite")
-	turn = 6.0
-	accel = 22.0
+	turn = numbers.turn
+	accel = numbers.accel
+	_rest = numbers.first_rest
+	_howl = numbers.first_howl
 	awake = true
 
 
@@ -38,7 +40,7 @@ func lose(amount: float, hit := false, why: StringName = &"leak") -> void:
 		return
 	if loose:
 		# Nothing finishes it but the last rip.
-		stuffing = maxf(max_stuffing * 0.02, stuffing - amount * 0.4)
+		stuffing = maxf(max_stuffing * float(numbers.loose_floor), stuffing - amount * float(numbers.loose_hurt))
 		return
 	super(amount, hit, why)
 	# It was stuffed with better things than anyone else here. Hit it, and some of that is Scrap's.
@@ -56,7 +58,7 @@ func daze(seconds: float) -> void:
 	# Too big to stun for long, and never out of a leap.
 	if act in [&"pounce", &"frenzy", &"howl", &"reel"] and act_fired:
 		return
-	super(seconds * 0.35)
+	super(seconds * float(numbers.stun_factor))
 
 
 func _enter(n: int) -> void:
@@ -81,11 +83,12 @@ func _lose_arm() -> void:
 	Sfx.at(&"howl", global_position, 0.0, 0.9)
 	Fx.burst(&"stuffing", centre(), 24, Vector3.UP * 4.0)
 	Fx.burst(&"gold", centre(), 20, side * 3.0 + Vector3.UP * 3.0)
-	Game.hit_stop(12, 0.03)
+	Game.hit_stop(int(Balance.data.hit_stop.arm_torn), 0.03)
 	Game.camera.kick(0.7, side)
-	begin_act(&"reel", {windup = 0.5, strike = 1.4, recover = 0.6}, facing, &"reel")
-	immune = 1.6
-	_howl = 1.2
+	var n: Dictionary = numbers.arm_torn
+	begin_act(&"reel", n, facing, &"reel")
+	immune = n.immune
+	_howl = n.howl_after
 
 
 func come_loose() -> void:
@@ -114,7 +117,7 @@ func think(dt: float) -> void:
 		_choose(p, away)
 		return
 	var pace: float = numbers.speed[phase - 1]
-	if away > 1.8:
+	if away > float(numbers.stands_within):
 		go(p.global_position, pace, dt)
 	else:
 		facing = facing.slerp(flat_to(p.global_position).normalized(), minf(1.0, dt * 4.0)).normalized()
@@ -126,15 +129,16 @@ func _choose(p: Player, away: float) -> void:
 	for q in Game.plushies:
 		if q is Litter and not q.dead:
 			litter += 1
+	var c: Dictionary = numbers.choose
 	var pick: StringName
 	if phase == 2 and _howl <= 0.0 and litter == 0:
 		pick = &"howl"
 	elif phase == 3:
-		pick = &"frenzy" if _last != &"frenzy" else (&"spin" if away < 3.0 else &"sweep")
-	elif away > 5.0:
+		pick = &"frenzy" if _last != &"frenzy" else (&"spin" if away < float(c.spin_within) else &"sweep")
+	elif away > float(c.pounce_beyond):
 		pick = &"pounce"
-	elif away > 3.4:
-		pick = &"pounce" if Game.rng.randf() < 0.45 and _last != &"pounce" else &"sweep"
+	elif away > float(c.near_within):
+		pick = &"pounce" if Game.rng.randf() < float(c.pounce_chance) and _last != &"pounce" else &"sweep"
 	else:
 		var bag: Array[StringName] = [&"sweep", &"sweep", &"slam", &"pounce"]
 		if phase == 2:
@@ -142,7 +146,7 @@ func _choose(p: Player, away: float) -> void:
 		pick = bag[Game.rng.randi() % bag.size()]
 		if pick == _last:
 			pick = bag[Game.rng.randi() % bag.size()]
-	if pick == &"sweep" and away > 3.6:
+	if pick == &"sweep" and away > float(c.sweep_within):
 		pick = &"pounce"
 	_last = pick
 	_begin(pick, p)
@@ -151,13 +155,13 @@ func _choose(p: Player, away: float) -> void:
 func _begin(id: StringName, p: Player) -> void:
 	var n: Dictionary = numbers[id]
 	var d := flat_to(p.global_position)
-	var quick := 1.0 if phase == 1 else 0.86
+	var quick := 1.0 if phase == 1 else float(numbers.hurry)
 	match id:
 		&"sweep":
-			_left = 1 if phase < 3 else 2
+			_left = int(n.swings[phase - 1]) - 1
 			_swing(n, d, float(n.windup) * quick)
 		&"slam":
-			begin_act(id, {windup = float(n.windup) * quick, strike = n.strike, recover = 0.5}, d, &"slam", _arm)
+			begin_act(id, {windup = float(n.windup) * quick, strike = n.strike, recover = n.recover}, d, &"slam", _arm)
 			mark(&"circle", global_position + act_dir * float(n.reach), act_dir, n.radius, 360, act_data.windup)
 			Sfx.at(&"growl", global_position, -3.0, 0.8)
 		&"pounce":
@@ -165,27 +169,27 @@ func _begin(id: StringName, p: Player) -> void:
 			_aim_leap(p, n)
 		&"frenzy":
 			_left = int(n.count) - 1
-			begin_act(id, {windup = float(n.windup), strike = n.strike, recover = 0.12}, d, &"crouch")
+			begin_act(id, {windup = float(n.windup), strike = n.strike, recover = n.between}, d, &"crouch")
 			_aim_leap(p, numbers.pounce)
 		&"spin":
-			begin_act(id, {windup = float(n.windup) * quick, strike = n.strike, recover = 0.45}, d, &"spin")
+			begin_act(id, {windup = float(n.windup) * quick, strike = n.strike, recover = n.recover}, d, &"spin")
 			mark(&"circle", global_position, act_dir, n.radius, 360, act_data.windup)
 			Sfx.at(&"heave", global_position, -2.0, 0.7)
 		&"howl":
-			begin_act(id, {windup = n.windup, strike = n.strike, recover = 0.4}, d, &"howl")
+			begin_act(id, {windup = n.windup, strike = n.strike, recover = n.recover}, d, &"howl")
 
 
 func _swing(n: Dictionary, d: Vector3, windup: float) -> void:
 	if not _armless:
 		_arm = -_arm
-	begin_act(&"sweep", {windup = windup, strike = n.strike, recover = 0.30}, d, &"sweep", _arm)
+	begin_act(&"sweep", {windup = windup, strike = n.strike, recover = n.recover}, d, &"sweep", _arm)
 	mark(&"arc", global_position, act_dir, float(n.reach), n.arc, windup)
 	Sfx.at(&"swoosh", global_position, -8.0, 0.6)
 
 
 func _aim_leap(p: Player, n: Dictionary) -> void:
 	_from = global_position
-	var lead := p.global_position + p.vel * 0.25
+	var lead := p.global_position + p.vel * float(numbers.pounce.lead)
 	var r: Rect2 = Game.level.room_rect_at(global_position).grow(-2.5)
 	_to = Vector3(clampf(lead.x, r.position.x, r.end.x), 0, clampf(lead.z, r.position.y, r.end.y))
 	mark(&"circle", _to, act_dir, n.radius, 360, float(act_data.windup) + float(act_data.strike))
@@ -215,7 +219,7 @@ func _tick_attack(p: Player, dt: float) -> void:
 			act_data.landed = true
 			_land()
 	elif act == &"sweep" and ph == 1:
-		vel = act_dir * 3.0
+		vel = act_dir * float(numbers.sweep.step)
 	move(vel if act == &"sweep" and ph == 1 else Vector3.ZERO, dt)
 
 
@@ -236,7 +240,7 @@ func strike() -> void:
 			Game.camera.kick(0.4, Vector3.DOWN)
 		&"spin":
 			hit_ring(global_position, n.radius, n.damage, {knock = n.knock, why = act})
-			Game.level.knock_candles(global_position, float(n.radius) + 4.5, Vector3.ZERO, 360.0)
+			Game.level.knock_candles(global_position, float(n.radius) + float(n.candle_reach), Vector3.ZERO, 360.0)
 			Fx.swipe(self, n.radius, 360, true, 1)
 			Sfx.at(&"swoosh", global_position, 2.0, 0.65)
 			Game.camera.kick(0.35, act_dir)
@@ -263,13 +267,13 @@ func _land() -> void:
 
 
 func _finished(id: StringName, p: Player) -> void:
-	if id == &"sweep" and _left > 0 and gap(p) < 4.5:
+	if id == &"sweep" and _left > 0 and gap(p) < float(numbers.sweep.again_within):
 		_left -= 1
-		_swing(numbers.sweep, flat_to(p.global_position), float(numbers.sweep.again) if phase == 1 else 0.40)
+		_swing(numbers.sweep, flat_to(p.global_position), float(numbers.sweep.again) if phase == 1 else float(numbers.sweep.again_hurried))
 		return
 	if id == &"frenzy" and _left > 0:
 		_left -= 1
-		begin_act(&"frenzy", {windup = numbers.frenzy.windup, strike = numbers.frenzy.strike, recover = 0.12}, flat_to(p.global_position), &"crouch")
+		begin_act(&"frenzy", {windup = numbers.frenzy.windup, strike = numbers.frenzy.strike, recover = numbers.frenzy.between}, flat_to(p.global_position), &"crouch")
 		_aim_leap(p, numbers.pounce)
 		return
 	_rest = numbers.rest[phase - 1]

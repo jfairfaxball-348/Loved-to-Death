@@ -10,8 +10,8 @@ var _corner := Vector3.INF
 
 func _ready() -> void:
 	become(&"elephant", "weeper")
-	cool = 1.0
-	turn = 9.0
+	cool = numbers.first_spray
+	turn = numbers.turn
 
 
 func alone() -> bool:
@@ -29,20 +29,20 @@ func think(dt: float) -> void:
 		if act == &"":
 			return
 		if phase == 0:
-			act_dir = act_dir.slerp(flat_to(p.global_position).normalized(), minf(1.0, dt * 1.8)).normalized()
+			act_dir = act_dir.slerp(flat_to(p.global_position).normalized(), minf(1.0, dt * float(numbers.spray_steer))).normalized()
 			facing = act_dir
 		elif phase == 1:
 			_beat -= dt
 			if _beat <= 0.0:
-				_beat = 0.12
-				spray_cone(numbers.spray_reach, numbers.spray_arc, float(numbers.damage) * 0.12 / float(numbers.spray_time), 0.8)
+				_beat = numbers.spray_beat
+				spray_cone(numbers.spray_reach, numbers.spray_arc, float(numbers.damage) * float(numbers.spray_beat) / float(numbers.spray_time), numbers.spray_knock)
 		move(Vector3.ZERO, dt)
 		return
 	var lonely := alone()
-	if cool <= 0.0 and away < float(numbers.spray_reach) * 0.85 and (not lonely or away < 3.2) and Game.level.nav.clear(global_position, p.global_position):
+	if cool <= 0.0 and away < float(numbers.spray_reach) * float(numbers.spray_within) and (not lonely or away < float(numbers.alone_spray_within)) and Game.level.nav.clear(global_position, p.global_position):
 		cool = Balance.pick(numbers.spray_every)
 		var d := flat_to(p.global_position)
-		begin_act(&"weep", {windup = numbers.windup, strike = numbers.spray_time, recover = 0.4}, d, &"spray")
+		begin_act(&"weep", {windup = numbers.windup, strike = numbers.spray_time, recover = numbers.spray_recover}, d, &"spray")
 		mark(&"arc", global_position, d, numbers.spray_reach, numbers.spray_arc, numbers.windup)
 		Sfx.at(&"sob", global_position, -4.0)
 		return
@@ -51,7 +51,7 @@ func think(dt: float) -> void:
 		return
 	_side_left -= dt
 	if _side_left <= 0.0:
-		_side_left = Game.rng.randf_range(1.2, 2.6)
+		_side_left = Balance.pick(numbers.side_time)
 		_side = -_side
 	var to := flat_to(p.global_position).normalized()
 	var across := Vector3(-to.z, 0, to.x) * _side
@@ -60,14 +60,14 @@ func think(dt: float) -> void:
 	elif away > float(numbers.keep_max):
 		go(p.global_position, numbers.speed, dt)
 	else:
-		go(_open(across * 2.0), float(numbers.speed) * 0.6, dt)
+		go(_open(across * 2.0), float(numbers.speed) * float(numbers.strafe_pace), dt)
 	if act == &"":
 		facing = to
 
 
 ## Nobody left to stand behind. It backs into a corner and shakes until Scrap is almost on it.
 func _cower(p: Player, dt: float) -> void:
-	if not _corner.is_finite() or (flat_to(p.global_position).length() < 2.6 and flat_to(_corner).length() < 0.9 and Game.rng.randf() < dt * 1.5):
+	if not _corner.is_finite() or (flat_to(p.global_position).length() < float(numbers.flee_within) and flat_to(_corner).length() < 0.9 and Game.rng.randf() < dt * float(numbers.flee_eagerness)):
 		_corner = _refuge(p)
 	if flat_to(_corner).length() > 0.7:
 		go(_corner, numbers.flee_speed, dt)

@@ -24,6 +24,7 @@ var _acts := {}
 var _press_t := {}
 var _wall := 0.0
 var _said := ""
+var _lows := 0
 var _stuck_from := Vector3.ZERO
 var _stuck_t := 0.0
 var _free_t := 0.0
@@ -403,10 +404,10 @@ func _wants(p: Player, d: DroppedPart) -> float:
 		return 0.0
 	if d.id == &"heart":
 		return 10.0
-	if d.id == &"fox_arm":
-		return 5.0
 	var s := p.slot_for(d.id)
 	var now: StringName = p.rig.parts[s]
+	if d.id == &"fox_arm":
+		return 0.0 if now == &"fox_arm" else 5.0
 	if Parts.is_bare(now):
 		return 3.0
 	if Parts.info(now).get("eternal", false):
@@ -619,6 +620,9 @@ func _note(p: Player) -> void:
 	if s != _said:
 		_said = s
 		_diary(s, p)
+	if Game.stats.lows != _lows:
+		_lows = Game.stats.lows
+		_diary("RUNNING LOW", p)
 
 
 func _diary(what: String, p: Player) -> void:

@@ -3,6 +3,8 @@ extends Node
 
 const VOICES := 28
 
+## Sounds keep their own luck. Which ones play depends on the clock, and that must not disturb the game's.
+var _luck := RandomNumberGenerator.new()
 var _sounds := {}
 var _world: Array[AudioStreamPlayer3D] = []
 var _flat: Array[AudioStreamPlayer] = []
@@ -65,7 +67,7 @@ func at(id: StringName, where: Vector3, db := 0.0, pitch := 1.0) -> void:
 	p.stream = _sounds[id]
 	p.global_position = where
 	p.volume_db = db
-	p.pitch_scale = pitch * randf_range(0.92, 1.09)
+	p.pitch_scale = pitch * _luck.randf_range(0.92, 1.09)
 	p.play()
 
 
@@ -76,7 +78,7 @@ func ui(id: StringName, db := 0.0, pitch := 1.0) -> void:
 	_next_flat = (_next_flat + 1) % _flat.size()
 	p.stream = _sounds[id]
 	p.volume_db = db
-	p.pitch_scale = pitch * randf_range(0.97, 1.03)
+	p.pitch_scale = pitch * _luck.randf_range(0.97, 1.03)
 	p.play()
 
 

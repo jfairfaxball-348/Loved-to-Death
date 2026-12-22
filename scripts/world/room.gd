@@ -21,8 +21,13 @@ var boss: Favourite
 var seen := false
 
 
+## Who comes, where from, and how few must be left before the next lot. From data/balance.json.
+func waves() -> Array:
+	return Balance.data.waves.get(String(data.id), [])
+
+
 func has_fight() -> bool:
-	return not (data.waves as Array).is_empty() or data.has("boss")
+	return not waves().is_empty() or data.has("boss")
 
 
 func contains(p: Vector3) -> bool:
@@ -43,9 +48,9 @@ func populate() -> void:
 			boss.rig.rotation.y = PI
 			boss.set_physics_process(false)
 			foes = [boss]
-	elif wave < 0 and not (data.waves as Array).is_empty() and data.waves[0].how == "wait":
+	elif wave < 0 and not waves().is_empty() and waves()[0].how == "wait":
 		wave = 0
-		_send(data.waves[0])
+		_send(waves()[0])
 
 
 func _physics_process(_dt: float) -> void:
@@ -64,11 +69,11 @@ func _physics_process(_dt: float) -> void:
 		if boss:
 			return
 		foes = foes.filter(func(f: Variant) -> bool: return is_instance_valid(f) and not f.dead)
-		var waves: Array = data.waves
-		if wave + 1 < waves.size():
-			if foes.size() <= int(waves[wave + 1].get("left", 0)):
+		var plan := waves()
+		if wave + 1 < plan.size():
+			if foes.size() <= int(plan[wave + 1].get("left", 0)):
 				wave += 1
-				_send(waves[wave])
+				_send(plan[wave])
 		elif foes.is_empty():
 			win()
 
@@ -85,7 +90,7 @@ func _begin() -> void:
 		return
 	if wave < 0:
 		wave = 0
-		_send(data.waves[0])
+		_send(waves()[0])
 
 
 func _send(w: Dictionary) -> void:

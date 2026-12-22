@@ -434,6 +434,17 @@ func _furnish_font() -> void:
 	top.scale = Vector3(1.35, 1, 1.35)
 	top.position = at + Vector3(0, 0.86, 0)
 	rooms[POOL_ROOM].add_child(top)
+	# It has been coming over the side for years.
+	var r: Rect2 = LevelData.ROOMS[POOL_ROOM].rect
+	var flood := MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = r.size - Vector2(0.8, 0.8)
+	flood.mesh = sheet
+	var spots := PackedVector3Array(LevelData.ROOMS[POOL_ROOM].puddles)
+	flood.material_override = Mats.shader("water", {"noise_tex": Mats.noise, "spots": spots, "spot_count": spots.size()})
+	flood.position = Vector3(r.get_center().x, 0.03, r.get_center().y)
+	flood.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rooms[POOL_ROOM].add_child(flood)
 	for p: Vector2 in [Vector2(-55.0, -53.6), Vector2(-54.2, -62.6), Vector2(-50.6, -67.6)]:
 		put(4, "kit_pillar", Vector3(p.x, 0, p.y), 0, Vector3.ONE, true, Color(0.72, 0.84, 1.12))
 		solid(Vector3(p.x, 0, p.y), 0.72)
@@ -537,7 +548,7 @@ func _physics_process(dt: float) -> void:
 		if not is_instance_valid(h.part) or h.part.is_queued_for_deletion():
 			h.wait -= dt
 			if h.wait <= 0.0:
-				h.wait = 5.0
+				h.wait = Balance.data.sew.hook_refill
 				var d := DroppedPart.drop(h.id, 100.0, h.at, Vector3.ZERO)
 				d.hang()
 				h.part = d
@@ -569,7 +580,12 @@ func is_wet(p: Vector3) -> bool:
 	if here != POOL_ROOM:
 		return false
 	var pool: Vector3 = LevelData.ROOMS[POOL_ROOM].pool
-	return Vector2(p.x - pool.x, p.z - pool.y).length() < pool.z - 0.2
+	if Vector2(p.x - pool.x, p.z - pool.y).length() < pool.z - 0.2:
+		return true
+	for q: Vector3 in LevelData.ROOMS[POOL_ROOM].puddles:
+		if Vector2(p.x - q.x, p.z - q.y).length() < q.z - 0.1:
+			return true
+	return false
 
 
 func candles() -> Array[Candle]:
@@ -582,7 +598,7 @@ func knock_candles(at: Vector3, reach: float, dir: Vector3, degrees: float) -> v
 			continue
 		var d := c.global_position - at
 		d.y = 0.0
-		if d.length() < reach + 0.3 and (degrees >= 360.0 or rad_to_deg(dir.angle_to(d.normalized())) < degrees / 2.0):
+		if d.length() < reach + float(Balance.data.candle.blow_reach) and (degrees >= 360.0 or rad_to_deg(dir.angle_to(d.normalized())) < degrees / 2.0):
 			c.topple(d)
 
 
@@ -592,7 +608,7 @@ func brush(p: Plush, v: Vector3) -> void:
 		if c.state == Candle.State.LIT:
 			var d := c.global_position - p.global_position
 			d.y = 0.0
-			if d.length() < p.radius + 0.45:
+			if d.length() < p.radius + float(Balance.data.candle.brushed_within):
 				c.topple(v)
 				p.ignite()
 
@@ -602,6 +618,8 @@ func fire_at(at: Vector3, _dir: Vector3) -> void:
 	add_child(f)
 	f.global_position = Vector3(at.x, 0, at.z)
 	_fires.append(f)
+	if is_wet(f.global_position):
+		f.douse()
 
 
 func fires() -> Array[FirePatch]:

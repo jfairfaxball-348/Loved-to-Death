@@ -30,16 +30,16 @@ func become(body: StringName, key: String) -> void:
 	stuffing = max_stuffing
 	weight = numbers.weight
 	setup(body, {}, numbers.size, numbers.radius)
-	_look_left = Game.rng.randf() * 0.2
+	_look_left = Game.rng.randf() * float(Balance.data.enemies.look_every)
 
 
 ## Drop out of the dark above the rafters.
 func fall_in(delay: float) -> void:
-	_falling = 0.55 + delay
+	_falling = float(Balance.data.enemies.fall_time) + delay
 	_fall_from = delay
 	rig.visible = false
 	_shadow.visible = false
-	immune = _falling + 0.1
+	immune = _falling + float(Balance.data.enemies.fall_immune)
 	awake = true
 
 
@@ -58,7 +58,7 @@ func _physics_process(dt: float) -> void:
 	if loose and _loose_for > 0.0:
 		_loose_for -= dt
 		if _loose_for <= 0.0:
-			cool = maxf(cool, 1.2)
+			cool = maxf(cool, Balance.data.enemies.after_daze)
 	var p := Game.player
 	if stun > 0.0 or (loose and _loose_for > 0.0) or p == null or p.dead or Game.cutscene:
 		if act != &"":
@@ -79,46 +79,49 @@ func think(dt: float) -> void:
 
 func _fall(dt: float) -> void:
 	_falling -= dt
-	var t := 0.55 - _falling
+	var time: float = Balance.data.enemies.fall_time
+	var t := time - _falling
 	if t < 0.0:
 		return
 	rig.visible = true
 	_shadow.visible = true
-	rig.hop = 9.0 * (1.0 - pow(t / 0.55, 2.0))
+	rig.hop = 9.0 * (1.0 - pow(t / time, 2.0))
 	if _falling <= 0.0:
 		rig.hop = 0.0
 		rig.jolt(5.5)
 		Sfx.at(&"thump", global_position, -5.0, 1.2 - 0.25 * size)
 		Fx.burst(&"dust", global_position, 8, Vector3.UP)
-		cool = maxf(cool, 0.5)
+		cool = maxf(cool, Balance.data.enemies.after_landing)
 
 
 ## Not yet noticed anything: potter about, until sight or a trail of fluff says otherwise.
 func _drift(dt: float) -> void:
 	var p := Game.player
+	var e: Dictionary = Balance.data.enemies
 	var away := flat_to(p.global_position).length()
 	_look_left -= dt
 	if _look_left <= 0.0:
-		_look_left = 0.2
+		_look_left = e.look_every
 		if away < float(numbers.sight) and Game.level.nav.clear(global_position, p.global_position):
 			notice()
 			return
 		if following < 0:
-			following = Game.level.trail.near(global_position, 1.1)
+			following = Game.level.trail.near(global_position, e.smells_trail_within)
 			if following >= 0:
 				Sfx.at(&"sniff", global_position, -6.0)
-	var pace: float = float(numbers.speed) * 0.55
+	var pace: float = float(numbers.speed) * float(e.roam_pace)
 	if following >= 0:
 		var next: Vector3 = Game.level.trail.point(following)
 		if flat_to(next).length() < 0.6:
 			following = Game.level.trail.after(following)
 		if following >= 0:
-			go(next, pace * 1.7, dt)
+			go(next, pace * float(e.trail_pace), dt)
 			return
 	_roam_left -= dt
 	if _roam_left <= 0.0:
-		_roam_left = Game.rng.randf_range(1.5, 3.5)
-		_roam = home + Vector3(Game.rng.randf_range(-1.8, 1.8), 0, Game.rng.randf_range(-1.8, 1.8)) if Game.rng.randf() < 0.6 else global_position
+		_roam_left = Balance.pick(e.roam_wait)
+		var far: float = e.roam_range
+		_roam = home + Vector3(Game.rng.randf_range(-far, far), 0, Game.rng.randf_range(-far, far)) if Game.rng.randf() < float(e.roam_chance) else global_position
 	if flat_to(_roam).length() > 0.4:
 		go(_roam, pace, dt)
 	else:
@@ -133,7 +136,7 @@ func notice() -> void:
 	Sfx.at(&"squeak", global_position, -8.0, 1.5 - 0.35 * size)
 	# One waking wakes the ones beside it.
 	for p in Game.plushies:
-		if p is Enemy and p != self and not p.dead and not p.awake and flat_to(p.global_position).length() < 5.0:
+		if p is Enemy and p != self and not p.dead and not p.awake and flat_to(p.global_position).length() < float(Balance.data.enemies.wakes_others_within):
 			p.notice()
 
 
@@ -144,7 +147,7 @@ func go(goal: Vector3, pace: float, dt: float) -> void:
 		pace *= float(Balance.data.loose.slow)
 	_path_left -= dt
 	if _path_left <= 0.0:
-		_path_left = 0.35 + Game.rng.randf() * 0.1
+		_path_left = float(Balance.data.enemies.new_path_every) + Game.rng.randf() * 0.1
 		_straight = Game.level == null or Game.level.nav.clear(global_position, goal)
 		_path = PackedVector3Array() if _straight else Game.level.nav.path(global_position, goal)
 	var to := flat_to(goal)
@@ -220,6 +223,7 @@ func was_hit(_amount: float, _from: Vector3) -> void:
 func weakest_seam(by: Player) -> StringName:
 	var best: StringName = &""
 	var top := -1.0
+	var odds: Dictionary = Balance.data.torn_part_odds
 	for s in PlushRig.SLOTS:
 		var id: StringName = rig.parts[s]
 		if id == &"" or not Parts.DB.has(id):
@@ -228,17 +232,17 @@ func weakest_seam(by: Player) -> StringName:
 		var on: StringName = by.rig.parts[s]
 		if s in [&"arm_l", &"arm_r"]:
 			if Parts.is_bare(by.rig.parts[&"arm_l"]):
-				need = 6.0 if Game.stats.sewn > 0 else 60.0
+				need = odds.no_left_arm if Game.stats.sewn > 0 else odds.very_first_left_arm
 			elif Parts.is_bare(by.rig.parts[&"arm_r"]):
-				need = 4.0
-			need *= 0.5
+				need = odds.no_right_arm
+			need *= float(odds.either_arm)
 		elif Parts.is_bare(on):
-			need = 3.0
-		if on == id and by.stitches[s] > 50.0:
-			need *= 0.25
-		elif not Parts.is_bare(on) and by.stitches[s] < 40.0:
-			need += 1.5
-		var roll := need * (0.25 + Game.rng.randf())
+			need = odds.bare
+		if on == id and by.stitches[s] > float(odds.fresh_above):
+			need *= float(odds.same_and_fresh)
+		elif not Parts.is_bare(on) and by.stitches[s] < float(odds.worn_below):
+			need += float(odds.worn_bonus)
+		var roll := need * (float(odds.luck) + Game.rng.randf())
 		if roll > top:
 			top = roll
 			best = s
@@ -252,7 +256,9 @@ func torn(by: Player) -> void:
 		var id: StringName = rig.parts[s]
 		rig.set_part(s, &"")
 		var out := Vector3(-by.facing.x, 0, -by.facing.z).rotated(Vector3.UP, Game.rng.randf_range(-0.9, 0.9))
-		DroppedPart.drop(id, Balance.data.stitches.max, centre(), out * 3.2 + Vector3.UP * 5.0, size)
+		var at := global_position + rig.joint_at_rest(s).rotated(Vector3.UP, atan2(facing.x, facing.z)) * size
+		var p := DroppedPart.drop(id, Balance.data.stitches.max, at, out * 3.2 + Vector3.UP * 5.0, size)
+		Strands.tie(rig.sockets[s], p, size)
 	held = false
 	knock = by.facing * 4.0
 	Game.stats.kills += 1
@@ -280,7 +286,7 @@ func _lie(dt: float) -> void:
 	rig.lie_flat()
 	_dress_statuses(dt)
 	move(Vector3.ZERO, dt)
-	if _dead_for > 7.0:
+	if _dead_for > float(Balance.data.enemies.skin_stays):
 		rig.scale = rig.scale.move_toward(Vector3.ONE * 0.01, dt * size)
 		if rig.scale.x < 0.05:
 			queue_free()

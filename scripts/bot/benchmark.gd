@@ -8,6 +8,9 @@ const PLACES := [4, 5]
 const WEAR := {&"head": &"bear_head", &"arm_l": &"elephant_arm", &"arm_r": &"rabbit_arm", &"legs": &"rabbit_legs"}
 
 var each := 30.0
+## Draw every frame in full but never send it to the screen. Shows how fast the game itself is when the screen
+## can't be trusted (a laptop with its lid shut answers twice a second at best).
+var unseen := false
 var _bot: Bot
 var _t := 0.0
 var _place := -1
@@ -32,8 +35,10 @@ var _new := {}
 class Late:
 	extends Node
 	var owner_: Benchmark
-	func _process(_dt: float) -> void:
+	func _process(dt: float) -> void:
 		owner_.close_frame()
+		if owner_.unseen:
+			RenderingServer.force_draw(false, dt)
 
 
 func _ready() -> void:
@@ -41,13 +46,19 @@ func _ready() -> void:
 	process_priority = -10000
 	process_physics_priority = -10000
 	each = float(Game.args.get("seconds", "60")) / 2.0
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
+	# off, unless asked for: on shows how smooth it is the way people play it
+	var sync := str(Game.args.get("vsync", "off")) == "on"
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(Game.args.get("cap", "0"))
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_late.owner_ = self
 	RenderingServer.frame_pre_draw.connect(func() -> void: _marks[2] = Time.get_ticks_usec())
 	RenderingServer.frame_post_draw.connect(func() -> void: _marks[3] = Time.get_ticks_usec())
 	_late.process_priority = 10000
 	add_child(_late)
+	unseen = Game.args.has("unseen")
+	if unseen:
+		RenderingServer.render_loop_enabled = false
 	if Game.args.has("stalls"):
 		get_tree().node_added.connect(func(n: Node) -> void: _new[n.get_class()] = int(_new.get(n.get_class(), 0)) + 1)
 	Game.main.menus.hide_all()
@@ -81,7 +92,7 @@ func _process(dt: float) -> void:
 	if _t >= 0.0 and _last > 0:
 		_frames[_place].append((now - _last) / 1000.0)
 		if now - _last > 25000 and Game.args.has("stalls"):
-			_stalls.append("%6.1f ms at %5.2f s in %d: code %.1f, to draw %.1f, draw %.1f, to next %.1f (physics %.1f) stuffing %d new %s" % [(now - _last) / 1000.0, _t, _place, (_marks[1] - _marks[0]) / 1000.0, (_marks[2] - _marks[1]) / 1000.0, (_marks[3] - _marks[2]) / 1000.0, (now - _marks[3]) / 1000.0, _phys / 1000.0, int(Game.player.stuffing) if is_instance_valid(Game.player) else -1, _new])
+			_stalls.append("%6.1f ms at %5.2f s in %d: code %.1f, to draw %.1f, draw %.1f, to next %.1f (physics %.1f) gpu %.1f clock %.2f new %s" % [(now - _last) / 1000.0, _t, _place, (_marks[1] - _marks[0]) / 1000.0, (_marks[2] - _marks[1]) / 1000.0, (_marks[3] - _marks[2]) / 1000.0, (now - _marks[3]) / 1000.0, _phys / 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Time.get_unix_time_from_system() - floorf(Time.get_unix_time_from_system() / 1000.0) * 1000.0, _new])
 	_last = now
 	_marks[0] = now
 	_new.clear()

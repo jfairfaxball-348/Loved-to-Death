@@ -1,6 +1,6 @@
 extends Node3D
 ## Lines characters and parts up in front of the real game camera and saves pictures for the art review.
-##   godot --path . res://tests/art.tscn -- --set=bodies|parts|poses --out=folder
+##   godot --path . res://tests/art.tscn -- --set=bodies|close|parts|mixes|far --out=folder
 
 var args := {}
 
@@ -111,3 +111,54 @@ func close() -> void:
 		c.queue_free()
 		r.queue_free()
 		await get_tree().process_frame
+
+
+## Every part by itself, a row for each slot, from the game's camera angle.
+func parts() -> void:
+	var rows := [["scrap_head", "rabbit_head", "bear_head", "elephant_head", "fox_head"], ["scrap_arm", "rabbit_arm", "bear_arm", "elephant_arm", "fox_arm"], ["scrap_legs", "rabbit_legs", "bear_legs", "elephant_legs", "fox_legs"]]
+	for i in rows.size():
+		var held: Array[Node3D] = []
+		for j in rows[i].size():
+			var m := Mats.model(StringName(rows[i][j]))
+			for x in Mats.meshes_in(m):
+				x.material_override = Mats.plush
+			m.position = spot(j, rows[i].size(), 1.5) + Vector3(0, [0.45, 0.75, 0.65][i], 0)
+			m.rotation_degrees.y = 45.0
+			add_child(m)
+			held.append(m)
+		var c := camera(Vector3(0, 0.6, 0), 8.6)
+		await save("parts_%s" % ["heads", "arms", "legs"][i], 6)
+		c.queue_free()
+		for m in held:
+			m.queue_free()
+		await get_tree().process_frame
+
+
+## Anything fits anywhere: Scrap in other toys' parts.
+func mixes() -> void:
+	var looks := [
+		{&"head": &"rabbit_head", &"arm_l": &"bear_arm", &"arm_r": &"elephant_arm", &"legs": &"bear_legs"},
+		{&"head": &"bear_head", &"arm_l": &"rabbit_arm", &"arm_r": &"rabbit_arm", &"legs": &"elephant_legs"},
+		{&"head": &"elephant_head", &"arm_l": &"elephant_arm", &"arm_r": &"fox_arm", &"legs": &"rabbit_legs"},
+		{&"arm_l": &"scrap_stump", &"arm_r": &"bear_arm"},
+	]
+	for i in looks.size():
+		var r := PlushRig.make(&"scrap", looks[i])
+		r.position = spot(i, looks.size(), 1.9)
+		r.rotation_degrees.y = 45.0
+		add_child(r)
+	camera(Vector3(0, 0.75, 0), 9.0)
+	await save("mixes", 8)
+
+
+## The size they really are on screen: can you tell them apart?
+func far() -> void:
+	var list: Array = [[&"scrap", 1.0], [&"rabbit", 0.78], [&"bear", 1.42], [&"elephant", 1.18], [&"fox", 2.0]]
+	for i in list.size():
+		var r := PlushRig.make(list[i][0], {arm_l = &"scrap_stump"} if i == 0 else {})
+		r.scale = Vector3.ONE * float(list[i][1])
+		r.position = spot(i, list.size(), 3.0)
+		r.rotation_degrees.y = 45.0 + [20.0, -30.0, 40.0, -20.0, 10.0][i]
+		add_child(r)
+	camera(Vector3(0, 0.6, 0), 18.5)
+	await save("far", 8)
