@@ -300,5 +300,6 @@ func torn(by: Player) -> void:
 func _lie(dt: float) -> void:
 	_dead_for += dt
 	rig.limp = minf(1.0, _dead_for / 1.6)
+	rig.lie_flat()
 	_dress_statuses(dt * 0.4)
 	move(Vector3.ZERO, dt)

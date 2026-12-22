@@ -69,7 +69,7 @@ const ROOMS := [
 		pool = Vector3(-46.5, -58.0, 5.6),
 		candles = [Vector2(-37.4, -48.6), Vector2(-37.2, -64.6), Vector2(-54.6, -66.8), Vector2(-54.8, -49.4), Vector2(-44.6, -67.4)],
 		shadowed = [1, 3],
-		mood = {ambient = Color(0.34, 0.44, 0.72), level = 0.46, moon = 1.0, fog = Color(0.035, 0.055, 0.105)},
+		mood = {ambient = Color(0.44, 0.52, 0.66), level = 0.50, moon = 1.0, fog = Color(0.035, 0.062, 0.080)},
 		lamps = [[Vector3(-46.5, 3.0, -58), Color(0.42, 0.66, 1.0), 2.6, 12.0, false]],
 	},
 	{

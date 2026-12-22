@@ -195,7 +195,8 @@ func _raise(i: int) -> void:
 		o.light_color = l[1]
 		o.light_energy = l[2]
 		o.omni_range = l[3]
-		o.shadow_enabled = l[4]
+		if l[4]:
+			room.shadowed.append(o)
 		o.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 		o.shadow_blur = 1.6
 		o.light_specular = 0.3
@@ -205,7 +206,9 @@ func _raise(i: int) -> void:
 		var candle := Candle.new()
 		room.add_child(candle)
 		candle.position = Vector3(c.x, 0, c.y)
-		candle.setup(k in d.get("shadowed", []))
+		candle.setup()
+		if k in d.get("shadowed", []):
+			room.shadowed.append(candle.lamp)
 		room.candles.append(candle)
 		_circles.append(Vector3(c.x, c.y, 0.15))
 		k += 1
@@ -331,7 +334,7 @@ var _beam_mat: ShaderMaterial
 # ------------------------------------------------------------- the rooms, by hand
 
 func _furnish_box() -> void:
-	put(0, "kit_stencil_keys", Vector3(1.2, 0.012, 3.6), 45)
+	put(0, "kit_stencil_keys", Vector3(-0.55, 0.012, 4.15), 45)
 	put(0, "kit_stencil_arrow", Vector3(0, 0.012, -2.6), 0)
 	for p: Array in [[-4.6, 3.9, 0, 1.1], [4.7, 0.8, 70, 0.9], [-4.4, -4.2, 130, 1.3], [-3.7, -3.3, 20, 0.8], [4.6, 4.6, 200, 1.2], [-4.9, 0.3, 90, 0.9]]:
 		put(0, "kit_peanuts", Vector3(p[0], 0, p[1]), p[2], Vector3.ONE * float(p[3]))
@@ -347,7 +350,7 @@ func _furnish_nave() -> void:
 		put(1, "kit_rug", Vector3(0, 0, -16 - z * 8.0), 0)
 	for x: float in [-6.2, 6.2]:
 		for z: float in [-15.6, -22.4, -29.2, -36.0]:
-			put(1, "kit_pillar", Vector3(x, 0, z), 0, Vector3.ONE, true)
+			put(1, "kit_pillar" if x < 0.0 else "kit_tuffet", Vector3(x, 0, z), 0, Vector3.ONE, true)
 			solid(Vector3(x, 0, z), 0.72)
 	# Pews nearest the door still stand in rows. Further in, something has been moving them.
 	for z: float in [-17.4, -20.2]:
@@ -455,7 +458,7 @@ func _furnish_altar() -> void:
 		put(5, "kit_rug", Vector3(-48, 0, -76 - z * 4.0), 0)
 	for x: float in [-62.4, -33.6]:
 		for z: float in [-78.4, -84.6, -91.4, -98.0]:
-			put(5, "kit_pillar", Vector3(x, 0, z), 0, Vector3.ONE, true)
+			put(5, "kit_pillar" if x < -48.0 else "kit_tuffet", Vector3(x, 0, z), 0, Vector3.ONE, true)
 			solid(Vector3(x, 0, z), 0.72)
 	for x: float in [-54.6, -41.4]:
 		put(5, "kit_banner", Vector3(x, 0, -101.75), 0, Vector3.ONE * 1.1, true)
@@ -502,6 +505,8 @@ func put_flame(room: int, at: Vector3, s: float) -> void:
 func _show_near(i: int) -> void:
 	for r in rooms:
 		r.visible = absi(r.index - i) <= 1
+		for l in r.shadowed:
+			l.shadow_enabled = r.index == i
 
 
 func room_at(p: Vector3) -> int:

@@ -51,7 +51,8 @@ func _layout() -> void:
 	line.size = Vector2(1240, 120)
 	line.position = Vector2((s.x - 1240) / 2.0, s.y - 250)
 	gone.size = Vector2(s.x, 120)
-	gone.position = Vector2(0, s.y * 0.40)
+	gone.position = Vector2(0, s.y * 0.20)
+	threads.span(s)
 
 
 func show_all(on: bool, seconds := 0.5) -> void:
@@ -70,6 +71,11 @@ func hush() -> void:
 
 func telling() -> bool:
 	return _line_left > 0.0 or not _lines.is_empty()
+
+
+## The line on screen now, if there is one.
+func said() -> String:
+	return line.text if _line_left > 0.0 else ""
 
 
 func came_apart(on: bool) -> void:
@@ -134,7 +140,7 @@ func _prompt_for(p: Player) -> void:
 		return
 	var at := Vector3.INF
 	if p.mode == Player.Mode.HELD:
-		at = p.global_position + Vector3(0, 2.6, 0)
+		at = p.global_position + Vector3(1.3, 0, 1.3)
 		prompt.say("", "Struggle", float(p.mash) / float(Balance.data.player.mash_needed))
 	elif p.loose_in_reach():
 		var e := p.loose_in_reach()
@@ -346,8 +352,15 @@ class BossRibbon:
 	var _t := 0.0
 	var _shown := 0.0
 	var _name := StitchText.new()
+	var _satin := ColorRect.new()
 
 	func _ready() -> void:
+		_satin.size = Vector2(WIDE + 100.0, 120)
+		_satin.position = Vector2(-WIDE / 2.0, -60)
+		_satin.material = Mats.shader("ribbon", {"box": _satin.size, "wide": WIDE})
+		_satin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_satin.show_behind_parent = true
+		add_child(_satin)
 		_name.write("The Favourite", 5.2, UiKit.GOLD)
 		_name.size = Vector2(WIDE, 40)
 		_name.position = Vector2(-WIDE / 2.0, -58)
@@ -364,57 +377,21 @@ class BossRibbon:
 		if not there and _shown <= 0.0:
 			_k = 0.0
 		if visible:
-			queue_redraw()
+			(_satin.material as ShaderMaterial).set_shader_parameter(&"k", _k)
 
-	func _wave(x: float) -> float:
-		return sin(x * 0.011 + _t * 1.1) * 4.0 + sin(x * 0.027 - _t * 0.7) * 1.8
-
+	## The bow, at the end that is still whole.
 	func _draw() -> void:
-		var x0 := -WIDE / 2.0
-		var end := x0 + WIDE * _k
-		# Where the ribbon used to be.
-		for i in 50:
-			var x := x0 + WIDE * i / 50.0
-			if x > end + 30.0:
-				draw_line(Vector2(x, _wave(x)), Vector2(x + 9.0, _wave(x + 9.0)), Color(0.85, 0.65, 0.45, 0.28), 2.0, true)
-		var n := maxi(2, int(WIDE * _k / 14.0))
-		for i in n:
-			var a := lerpf(x0, end, float(i) / n)
-			var b := lerpf(x0, end, float(i + 1) / n) + 0.6
-			var sheen := 0.5 + 0.5 * sin(a * 0.035 + _t * 0.9)
-			var c := Color("#B31E3A").lerp(Color("#EE6A7E"), pow(sheen, 3.0) * 0.8)
-			var ha := 17.0
-			draw_colored_polygon(PackedVector2Array([Vector2(a, _wave(a) - ha + 5), Vector2(b, _wave(b) - ha + 5), Vector2(b, _wave(b) + ha + 5), Vector2(a, _wave(a) + ha + 5)]), Color(0, 0, 0, 0.35))
-			draw_colored_polygon(PackedVector2Array([Vector2(a, _wave(a) - ha), Vector2(b, _wave(b) - ha), Vector2(b, _wave(b) + ha), Vector2(a, _wave(a) + ha)]), c)
-			draw_line(Vector2(a, _wave(a) - ha + 3.5), Vector2(b, _wave(b) - ha + 3.5), Color("#F7C6A0", 0.7), 1.6)
-			draw_line(Vector2(a, _wave(a) + ha - 3.5), Vector2(b, _wave(b) + ha - 3.5), Color("#F7C6A0", 0.7), 1.6)
-		# The end is coming undone.
-		if _k < 0.995 and _k > 0.0:
-			for i in 15:
-				var y := _wave(end) - 16.0 + 32.0 * i / 14.0
-				var l := 16.0 + 40.0 * absf(sin(i * 12.9)) * (1.25 - _k)
-				var p := PackedVector2Array()
-				for j in 5:
-					var q := j / 4.0
-					p.append(Vector2(end + l * q, y + q * q * (9.0 + 12.0 * sin(i * 4.1)) + sin(_t * 2.0 + i + q * 4.0) * 2.4 * q))
-				draw_polyline(p, Color("#D8415A") if i % 3 else Color("#F2B08C"), 1.8, true)
-		for m: float in [0.60, 0.25]:
-			var x := x0 + WIDE * m
-			if _k > m:
-				for i in 3:
-					draw_line(Vector2(x - 5, _wave(x) - 11 + i * 9), Vector2(x + 5, _wave(x) - 7 + i * 9), UiKit.CREAM, 2.6, true)
-		# A bow, at the end that is still whole.
-		var o := Vector2(x0 - 6, _wave(x0))
+		var o := Vector2(-WIDE / 2.0 - 6, 2)
 		for s: float in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([o + Vector2(3 * s, 6), o + Vector2(34 * s, 46), o + Vector2(18 * s, 50), o + Vector2(-2 * s, 10)]), Color("#1B3A86"))
 			var loop := PackedVector2Array()
 			for i in 17:
 				var a := TAU * i / 16.0
 				loop.append(o + Vector2((1.0 - cos(a)) * 27.0 * s, sin(a) * (17.0 + 5.0 * (1.0 - cos(a)))))
-			draw_colored_polygon(loop.slice(0, 16), Color("#C5263F"))
-			draw_polyline(loop, Color("#F29AA0"), 2.0, true)
-			draw_colored_polygon(PackedVector2Array([o + Vector2(3 * s, 6), o + Vector2(34 * s, 46), o + Vector2(18 * s, 50), o + Vector2(-2 * s, 10)]), Color("#A31B34"))
-		draw_circle(o, 11.0, Color("#E04B60"))
-		draw_arc(o, 8.0, 3.4, 5.4, 9, Color("#FFD0CC"), 2.0, true)
+			draw_colored_polygon(loop.slice(0, 16), Color("#2A55B4"))
+			draw_polyline(loop, Color("#8FB0F2"), 2.0, true)
+		draw_circle(o, 11.0, Color("#3F6CD0"))
+		draw_arc(o, 8.0, 3.4, 5.4, 9, Color("#D2E0FF"), 2.0, true)
 
 
 # =================================================================== prompts
@@ -536,54 +513,53 @@ class Pips:
 
 # =================================================================== the edges
 
-## Threads hanging in from the edge of the screen as Scrap runs low.
+## Threads hanging in from the edge of the screen as Scrap runs low. One mesh; threads.gdshader moves it.
 class LooseThreads:
-	extends Control
+	extends MeshInstance2D
 	const TONES: Array[Color] = [Color("#CDB593"), Color("#A98B6C"), Color("#8E4A4C"), Color("#C9A25A"), Color("#6E5A66")]
-	var k := 0.0
-	var _t := 0.0
+	const COUNT := 230
+	const STEPS := 9
+	var k := 0.0:
+		set(v):
+			k = v
+			visible = v > 0.02
+			if visible:
+				(material as ShaderMaterial).set_shader_parameter(&"k", v)
 
-	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _init() -> void:
+		material = Mats.shader("threads")
+		visible = false
 
-	func _process(dt: float) -> void:
-		_t += dt
-		var on := k > 0.02
-		if on or visible:
-			visible = on
-			queue_redraw()
-
-	func _draw() -> void:
-		var around := (size.x + size.y) * 2.0
-		var n := 230
-		for i in n:
-			var a := fmod(i * 0.61803399 + 0.13 * sin(i * 7.7), 1.0) * around
-			var at: Vector2
-			var inward: Vector2
-			if a < size.x:
-				at = Vector2(a, 0)
-				inward = Vector2.DOWN
-			elif a < size.x + size.y:
-				at = Vector2(size.x, a - size.x)
-				inward = Vector2.LEFT
-			elif a < size.x * 2.0 + size.y:
-				at = Vector2(a - size.x - size.y, size.y)
-				inward = Vector2.UP
-			else:
-				at = Vector2(0, a - size.x * 2.0 - size.y)
-				inward = Vector2.RIGHT
-			var r := absf(sin(i * 12.9898) * 43758.5453)
-			r -= floorf(r)
-			var long := (60.0 + 300.0 * r * r * r + 90.0 * r) * k
-			var curl := (0.35 + r) * (1.0 if i % 2 else -1.0)
-			var side := inward.orthogonal()
-			var pts := PackedVector2Array()
-			for j in 9:
-				var q := j / 8.0
-				var bend := sin(q * (2.6 + 3.0 * r) + i) - sin(float(i))
-				pts.append(at + inward * long * q * (1.0 - 0.12 * q) + side * (bend * long * 0.20 * curl + sin(_t * 1.1 + i + q * 2.0) * 3.0 * q))
-			var c := TONES[i % TONES.size()]
-			c.a = clampf(k * 2.2, 0.0, 0.92)
-			draw_polyline(pts, Color(0, 0, 0, 0.45 * c.a), 3.6, true)
-			draw_polyline(pts, c, 1.5 + 1.3 * r, true)
+	func span(s: Vector2) -> void:
+		var v := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var c := PackedColorArray()
+		var ix := PackedInt32Array()
+		var around := (s.x + s.y) * 2.0
+		for i in COUNT:
+			var a := fposmod(i * 0.61803399 + 0.13 * sin(i * 7.7), 1.0) * around
+			var at := Vector2(a, 0)
+			if a >= s.x * 2.0 + s.y:
+				at = Vector2(0, a - s.x * 2.0 - s.y)
+			elif a >= s.x + s.y:
+				at = Vector2(a - s.x - s.y, s.y)
+			elif a >= s.x:
+				at = Vector2(s.x, a - s.x)
+			for j in STEPS:
+				for side: float in [-1.0, 1.0]:
+					v.append(at)
+					uv.append(Vector2(j / float(STEPS - 1), side))
+					c.append(TONES[i % TONES.size()])
+				if j > 0:
+					var n := v.size()
+					ix.append_array([n - 4, n - 3, n - 2, n - 3, n - 1, n - 2])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_COLOR] = c
+		arrays[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh = m
+		(material as ShaderMaterial).set_shader_parameter(&"screen", s)

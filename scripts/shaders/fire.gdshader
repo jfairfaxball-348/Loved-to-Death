@@ -1,28 +1,29 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
-// Tongues of flame, torn at the top by noise. INSTANCE_CUSTOM.x is how high this one burns right now.
+render_mode unshaded, world_vertex_coords, cull_disabled, shadows_disabled, depth_draw_never;
+// Flames on cards that turn to the camera, cut into flat bands of colour like layers of felt.
+// heat is how high the whole fire burns right now.
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 instance uniform float heat = 1.0;
-varying float h;
-varying vec3 seed;
+varying float seed;
+varying vec2 q;
 void vertex() {
-	h = clamp(VERTEX.y / 0.34, 0.0, 1.0);
-	seed = MODEL_MATRIX[3].xyz;
-	float t = TIME * 6.0 + seed.x * 5.1 + seed.z * 3.7;
-	float lick = 0.72 + 0.28 * sin(t * 1.7) + 0.16 * sin(t * 3.1 + 1.0);
-	VERTEX.x += (sin(t + h * 3.4) * 0.055 + sin(t * 2.3 + h * 6.0) * 0.022) * h;
-	VERTEX.z += sin(t * 1.3 + h * 2.6) * 0.040 * h;
-	VERTEX.y *= lick * heat;
-	VERTEX.xz *= mix(1.35, 0.75, h) * mix(0.4, 1.0, heat);
+	seed = float(INSTANCE_ID) * 0.618 + 0.13;
+	q = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y);
+	vec3 right = normalize(INV_VIEW_MATRIX[0].xyz);
+	vec3 up = normalize(vec3(0.0, 1.0, 0.0) + INV_VIEW_MATRIX[1].xyz * 0.9);
+	float lick = 0.92 + 0.16 * sin(TIME * 7.0 + seed * 21.0) * sin(TIME * 4.1 + seed * 9.0);
+	VERTEX = MODEL_MATRIX[3].xyz + right * q.x * 0.5 * length(MODEL_MATRIX[0].xyz) + up * q.y * length(MODEL_MATRIX[1].xyz) * mix(0.30, 1.0, heat) * lick;
 }
 void fragment() {
-	float n = texture(noise_tex, vec2(UV2.y + seed.x * 0.37 + VERTEX.x * 0.55, h * 0.42 + seed.z * 0.21 - TIME * 0.95)).r;
-	if (h > 0.30 && n < (h - 0.30) * 0.92) {
-		discard;
-	}
-	float facing = abs(dot(NORMAL, VIEW));
-	float core = pow(facing, 1.6) * (1.0 - h * 0.75);
-	vec3 c = mix(vec3(0.95, 0.16, 0.03), vec3(1.0, 0.50, 0.10), smoothstep(0.05, 0.50, core));
-	c = mix(c, vec3(1.0, 0.88, 0.50), smoothstep(0.42, 0.90, core));
-	ALBEDO = c * (1.15 + 2.1 * core);
+	float y = q.y;
+	float n = textureLod(noise_tex, vec2(q.x * 0.10 + seed * 0.37, y * 0.13 - TIME * 0.34 + seed * 0.71), 1.0).r - 0.5;
+	float m = textureLod(noise_tex, vec2(q.x * 0.24 - seed * 0.53, y * 0.27 - TIME * 0.62), 1.0).g - 0.5;
+	float x = q.x + n * 1.5 * y;
+	float wide = 0.86 * sqrt(clamp(y * 7.0 + 0.10, 0.0, 1.0)) * pow(1.0 - y, 0.85);
+	float body = wide - abs(x) + m * 1.25 * y * (1.15 - y) + (heat - 1.0) * 0.8;
+	vec3 c = mix(vec3(0.86, 0.075, 0.010), vec3(1.0, 0.30, 0.025), smoothstep(0.10, 0.17, body));
+	c = mix(c, vec3(1.0, 0.58, 0.09), smoothstep(0.27, 0.34, body));
+	c = mix(c, vec3(1.0, 0.86, 0.42), smoothstep(0.46, 0.55, body));
+	ALBEDO = c * (1.10 + 1.5 * smoothstep(0.20, 0.60, body));
+	ALPHA = smoothstep(0.0, 0.05, body) * 0.94;
 }

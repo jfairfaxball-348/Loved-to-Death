@@ -41,9 +41,15 @@ void fragment() {
 	vec3 col = tint * a.rgb * 2.1 * mix(0.42, 1.0, ao);
 	float wet = state.y;
 	col *= mix(1.0, 0.58, wet);
-	float ember = texture(noise_tex, v_p.xy * 0.9 + vec2(v_p.z, -TIME * 0.10)).r;
-	float charred = clamp(max(state.z * 0.55, look.z), 0.0, 1.0);
-	col = mix(col, vec3(0.022, 0.014, 0.014), charred * smoothstep(0.30, 0.75, ember + charred * 0.35));
+	float hot = 0.0;
+	if (state.z > 0.01) {
+		vec3 bw = n0 * n0;
+		vec3 bp = v_p * 0.40 - vec3(0.0, TIME * 0.022, 0.0);
+		float ember = textureLod(noise_tex, bp.zy, 1.5).r * bw.x + textureLod(noise_tex, bp.xz, 1.5).r * bw.y + textureLod(noise_tex, bp.xy, 1.5).r * bw.z;
+		float eaten = ember - mix(0.75, 0.46, state.z);
+		col = mix(col, vec3(0.020, 0.012, 0.012), smoothstep(-0.02, 0.03, eaten) * 0.92);
+		hot = exp(-pow(eaten / 0.016, 2.0)) * state.z * (0.8 + 0.2 * sin(TIME * 9.0 + v_p.x * 7.0));
+	}
 	bool stuffing = UV.x > 6.5;
 	v_soft = clamp(gloss, 0.0, 1.0) * mix(1.0, 0.35, wet);
 	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz);
@@ -56,7 +62,7 @@ void fragment() {
 	// Toys stay readable in every room, however blue the light.
 	vec3 e = col * rim_colour * edge * 0.9 * v_soft + col * lift;
 	e += stuffing ? col * 0.42 : vec3(0.0);
-	e += vec3(1.0, 0.36, 0.06) * state.z * smoothstep(0.55, 0.85, ember) * 2.2;
+	e += vec3(1.0, 0.34, 0.05) * hot * 2.6 + vec3(0.30, 0.085, 0.015) * state.z * (0.35 + edge);
 	e += vec3(1.0, 0.92, 0.82) * state.w * 0.85;
 	e += (vec3(0.95, 0.80, 0.52) * edge * 1.5 + col * 0.35) * look.x;
 	e += (vec3(1.0, 0.72, 0.22) * (edge * 1.3 + 0.10)) * look.y;

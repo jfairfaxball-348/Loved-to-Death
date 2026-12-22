@@ -21,8 +21,8 @@ var wake: Button
 var again: Button
 var _dim := ColorRect.new()
 var _dimming: Tween
-var _full: CheckButton
-var _volume: HSlider
+var _full: Button
+var _volume: UiKit.Slide
 var _card_box := VBoxContainer.new()
 
 
@@ -57,8 +57,8 @@ func _centre(on: Control, y: float) -> VBoxContainer:
 func _make_title() -> void:
 	var shade := TextureRect.new()
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.40, 0.62, 1.0])
-	g.colors = PackedColorArray([Color(0.03, 0.01, 0.03, 0.88), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.90)])
+	g.offsets = PackedFloat32Array([0.24, 0.42, 0.64, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.01, 0.03, 0.97), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.90)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(0, 1)
@@ -87,20 +87,12 @@ func _make_pause() -> void:
 	v.add_child(UiKit.button("Resume", func() -> void: resume.emit()))
 	v.add_child(UiKit.button("Restart", func() -> void: restart.emit()))
 	v.add_child(UiKit.label("Volume", 22, UiKit.DIM))
-	_volume = HSlider.new()
-	_volume.custom_minimum_size = Vector2(320, 30)
-	_volume.max_value = 1.0
-	_volume.step = 0.05
-	_volume.value = 0.8
+	_volume = UiKit.Slide.new()
 	_volume.value_changed.connect(func(k: float) -> void: Sfx.set_volume(k))
 	v.add_child(_volume)
-	_full = CheckButton.new()
-	_full.text = "Fullscreen"
-	_full.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_full.add_theme_font_override(&"font", UiKit.serif())
-	_full.add_theme_font_size_override(&"font_size", 24)
-	_full.toggled.connect(func(on: bool) -> void:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED))
+	_full = UiKit.button("Fullscreen", func() -> void:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if _is_full() else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_name_full())
 	v.add_child(_full)
 	v.add_child(UiKit.button("Quit", func() -> void: quit.emit()))
 	var g := GridContainer.new()
@@ -161,7 +153,16 @@ func show_pause(on: bool) -> void:
 	_dim.color.a = 0.72 if on else 0.0
 	if on:
 		_volume.set_value_no_signal(Sfx.volume())
-		_full.set_pressed_no_signal(DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN])
+		_volume.queue_redraw()
+		_name_full()
+
+
+func _is_full() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+func _name_full() -> void:
+	_full.text = "Fullscreen: on" if _is_full() else "Fullscreen: off"
 
 
 func show_card(s: Dictionary) -> void:

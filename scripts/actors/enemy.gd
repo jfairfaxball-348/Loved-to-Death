@@ -8,6 +8,8 @@ var cool := 1.0
 ## Being ripped: frozen in Scrap's grip.
 var held := false
 var home := Vector3.ZERO
+## The room it belongs to. It never leaves, so no door can shut it out of its own fight.
+var den := Rect2()
 var following := -1
 
 var _falling := 0.0
@@ -137,6 +139,7 @@ func notice() -> void:
 
 ## Walk to a place, round whatever is in the way.
 func go(goal: Vector3, pace: float, dt: float) -> void:
+	goal = indoors(goal)
 	if loose:
 		pace *= float(Balance.data.loose.slow)
 	_path_left -= dt
@@ -156,6 +159,13 @@ func go(goal: Vector3, pace: float, dt: float) -> void:
 		move(to.normalized() * pace, dt)
 	else:
 		move(Vector3.ZERO, dt)
+
+
+func indoors(p: Vector3) -> Vector3:
+	if den.has_area():
+		p.x = clampf(p.x, den.position.x, den.end.x)
+		p.z = clampf(p.z, den.position.y, den.end.y)
+	return p
 
 
 ## Paint the danger on the floor for as long as the wind-up lasts.
@@ -267,6 +277,7 @@ func die() -> void:
 func _lie(dt: float) -> void:
 	_dead_for += dt
 	rig.limp = minf(1.0, _dead_for / 0.6)
+	rig.lie_flat()
 	_dress_statuses(dt)
 	move(Vector3.ZERO, dt)
 	if _dead_for > 7.0:

@@ -81,6 +81,7 @@ var _bob_v := Vector2.ZERO
 var _last_state := Vector4(-1, 0, 0, 0)
 var _last_look := Vector4(-1, 0, 0, 0)
 var _loose_t := 0.0
+var _flat := false
 var _home := {}
 
 
@@ -174,6 +175,14 @@ func wear_heart() -> void:
 	h.rotation_degrees = Vector3(-14, 0, -6)
 	h.scale = Vector3.ONE * 0.92
 	_dress(h)
+
+
+## Once it is only a skin on the floor there is nothing left to throw a shadow.
+func lie_flat() -> void:
+	if limp >= 1.0 and not _flat:
+		_flat = true
+		for m in meshes:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func play(id: StringName, side := 1) -> void:

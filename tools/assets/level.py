@@ -214,7 +214,7 @@ def kit_floor_moss():
 
 
 def kit_floor_crypt():
-    return floor_tile((('#37405A', 'felt'), ('#2F3850', 'felt'), ('#3B4663', 'corduroy'), ('#333C56', 'felt')), 'felt', '#8FA4D0')
+    return floor_tile((('#2C3F3D', 'felt'), ('#253633', 'felt'), ('#30463F', 'corduroy'), ('#293B3A', 'felt')), 'felt', '#8FB0A4')
 
 
 def kit_floor_warm():
@@ -256,6 +256,24 @@ def kit_pillar():
         a = 2 * math.pi * i / 10
         n = Vector((math.cos(a), math.sin(a), 0))
         out.append(stitch(n * .605 + Vector((0, 0, 3.1)), n, (n.y * .4, -n.x * .4, 1), .24, .02, .012, BONE))
+    return [('mesh', out, (0, 0, 0))], []
+
+
+def kit_tuffet():
+    """A column that was never finished, on the side nearest the camera: only its base, with a cushion on it."""
+    out = [lathe([(.40, 1.06), (.52, .98), (.55, .70), (.52, .42), (.40, .34)], DUST, 'corduroy', 24, 1)]
+    for z, r, w, c in ((.18, .70, .19, SOOT), (.42, .60, .09, WINE), (.98, .60, .10, WINE)):
+        ring = [Vector((math.cos(t) * (r - w * .6), math.sin(t) * (r - w * .6), z)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+        out.append(tube(ring, w, c, 'velvet', sides=8, closed=True, give=0))
+    out.append(lathe([(0, 1.24), (.07, 1.26), (.16, 1.36), (.36, 1.43), (.54, 1.38), (.66, 1.24), (.67, 1.10), (.52, 1.02)], '#6A4F8C', 'velvet', 28, 1))
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        d = Vector((math.cos(a), math.sin(a), 0))
+        out.append(tube([d * .08 + Vector((0, 0, 1.27)), d * .36 + Vector((0, 0, 1.445)), d * .63 + Vector((0, 0, 1.27))], .014, GOLD, 'weave', sides=4, caps=False, give=0))
+        b = a + math.pi / 8
+        n = Vector((math.cos(b), math.sin(b), 0))
+        out.append(stitch(n * .545 + Vector((0, 0, .70)), n, (n.y * .35, -n.x * .35, 1), .26, .02, .012, BONE))
+    out += button((0, 0, 1.28), (0, 0, 1), .10, GOLD, WINE, 4, .4)
     return [('mesh', out, (0, 0, 0))], []
 
 
@@ -604,7 +622,7 @@ def kit_lectern():
 
 PARTS = {f.__name__: f for f in (
     kit_wall, kit_wall_window, kit_glass, kit_wall_arch, kit_low, kit_post, kit_lace,
-    kit_floor, kit_floor_moss, kit_floor_crypt, kit_floor_warm, kit_floor_card, kit_rug, kit_pillar, kit_pew,
+    kit_floor, kit_floor_moss, kit_floor_crypt, kit_floor_warm, kit_floor_card, kit_rug, kit_pillar, kit_tuffet, kit_pew,
     kit_candle, kit_candles, kit_flame, kit_stencil_keys, kit_stencil_arrow, kit_box_wall, kit_box_torn, kit_box_low, kit_flap, kit_peanuts, kit_block,
     kit_pincushion, kit_spool, kit_spool_blue, kit_hook, kit_tape, kit_needle, kit_button,
     kit_basin, kit_water, kit_kerb, kit_altar, kit_rose, kit_rose_glass, kit_banner, kit_step, kit_lectern)}

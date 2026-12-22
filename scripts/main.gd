@@ -72,6 +72,7 @@ func start_over(waking: bool) -> void:
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.position = level.start_of(Level.BOX)
 	add_child(player)
+	Fx.warm_up(player.position + Vector3(0, -2.6, 0))
 	player.facing = Vector3(0.75, 0, 0.66)
 	player.rig.rotation.y = atan2(player.facing.x, player.facing.z)
 	player.rig.sit = 1.0
@@ -120,6 +121,8 @@ func skip_to(room: int, clothes := {}, checkpoint := -1) -> void:
 	for s: StringName in clothes:
 		player.rig.set_part(s, clothes[s])
 		player.stitches[s] = float(Balance.data.stitches.max)
+	for r in level.rooms:
+		r.reset()
 	player.revive(level.start_of(room))
 	level.forget()
 	camera.snap()
@@ -138,6 +141,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func hold(on: bool) -> void:
 	get_tree().paused = on
 	menus.show_pause(on)
+	hud.visible = not on
 	Game.end_hit_stop()
 
 

@@ -83,6 +83,40 @@ class Felt:
 		UiKit.dashes(ci, rect.grow(-7), GOLD if bright else Color("#C9964A"), 2.6)
 
 
+## A line of stitches to slide a button along.
+class Slide:
+	extends HSlider
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(340, 40)
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		max_value = 1.0
+		step = 0.05
+		for s: StringName in [&"slider", &"grabber_area", &"grabber_area_highlight"]:
+			add_theme_stylebox_override(s, StyleBoxEmpty.new())
+		var none := ImageTexture.create_from_image(Image.create_empty(34, 34, false, Image.FORMAT_RGBA8))
+		for i: StringName in [&"grabber", &"grabber_highlight", &"grabber_disabled"]:
+			add_theme_icon_override(i, none)
+		value_changed.connect(func(_v: float) -> void: queue_redraw())
+
+	func _draw() -> void:
+		var y := size.y / 2.0
+		var at := Vector2(17.0 + (size.x - 34.0) * ratio, y)
+		for i in 26:
+			var a := Vector2(size.x * (i + 0.18) / 26.0, y)
+			var b := Vector2(size.x * (i + 0.80) / 26.0, y)
+			draw_line(a + Vector2(0, 2), b + Vector2(0, 2), Color(0, 0, 0, 0.5), 4.0, true)
+			draw_line(a, b, GOLD if b.x < at.x else Color(0.45, 0.35, 0.37), 3.4, true)
+		draw_circle(at + Vector2(0, 4), 16.0, Color(0, 0, 0, 0.5), true, -1.0, true)
+		draw_circle(at, 16.0, Color("#A92740"), true, -1.0, true)
+		draw_circle(at, 11.5, RED, true, -1.0, true)
+		draw_arc(at, 13.6, 3.3, 5.3, 12, Color("#FF9AA6"), 2.0, true)
+		for d: Vector2 in [Vector2(-3.6, -3.6), Vector2(3.6, -3.6), Vector2(-3.6, 3.6), Vector2(3.6, 3.6)]:
+			draw_circle(at + d, 2.0, Color("#4A0F1C"), true, -1.0, true)
+		draw_line(at + Vector2(-3.6, -3.6), at + Vector2(3.6, 3.6), CREAM, 1.8, true)
+		draw_line(at + Vector2(3.6, -3.6), at + Vector2(-3.6, 3.6), CREAM, 1.8, true)
+
+
 static func dashes(ci: RID, r: Rect2, c: Color, w: float) -> void:
 	var per := 13.0
 	for side: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:

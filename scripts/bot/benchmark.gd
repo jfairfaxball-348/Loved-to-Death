@@ -21,6 +21,11 @@ var _phys_from := 0
 var _phys := 0
 var _code_from := 0
 var _late := Late.new()
+var _split := [Vector3i.ZERO, Vector3i.ZERO]
+## With --stalls, the slowest frames and what was going on in them.
+var _stalls: Array = []
+var _marks := PackedInt64Array([0, 0, 0, 0])
+var _new := {}
 
 
 ## Runs after everything else, to close the stopwatch.
@@ -39,8 +44,12 @@ func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	_late.owner_ = self
+	RenderingServer.frame_pre_draw.connect(func() -> void: _marks[2] = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _marks[3] = Time.get_ticks_usec())
 	_late.process_priority = 10000
 	add_child(_late)
+	if Game.args.has("stalls"):
+		get_tree().node_added.connect(func(n: Node) -> void: _new[n.get_class()] = int(_new.get(n.get_class(), 0)) + 1)
 	Game.main.menus.hide_all()
 	Game.main.begin()
 	await get_tree().create_timer(2.5).timeout
@@ -71,7 +80,11 @@ func _process(dt: float) -> void:
 	_t += dt / maxf(Engine.time_scale, 0.01)
 	if _t >= 0.0 and _last > 0:
 		_frames[_place].append((now - _last) / 1000.0)
+		if now - _last > 25000 and Game.args.has("stalls"):
+			_stalls.append("%6.1f ms at %5.2f s in %d: code %.1f, to draw %.1f, draw %.1f, to next %.1f (physics %.1f) stuffing %d new %s" % [(now - _last) / 1000.0, _t, _place, (_marks[1] - _marks[0]) / 1000.0, (_marks[2] - _marks[1]) / 1000.0, (_marks[3] - _marks[2]) / 1000.0, (now - _marks[3]) / 1000.0, _phys / 1000.0, int(Game.player.stuffing) if is_instance_valid(Game.player) else -1, _new])
 	_last = now
+	_marks[0] = now
+	_new.clear()
 	var room := Game.level.rooms[PLACES[_place]]
 	if room.state == Room.State.WON:
 		room.state = Room.State.QUIET
@@ -87,8 +100,13 @@ func _process(dt: float) -> void:
 func close_frame() -> void:
 	if _place < 0 or _t < 0.0:
 		return
-	_code[_place].append((Time.get_ticks_usec() - _code_from + _phys) / 1000.0)
-	_draws[_place] = maxi(_draws[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	_marks[1] = Time.get_ticks_usec()
+	_code[_place].append((_marks[1] - _code_from + _phys) / 1000.0)
+	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	if draws > _draws[_place]:
+		_draws[_place] = draws
+		var v := get_viewport()
+		_split[_place] = Vector3i(v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), v.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), v.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 	_tris[_place] = maxi(_tris[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	_vram[_place] = maxi(_vram[_place], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED))
 
@@ -116,7 +134,7 @@ func _write() -> void:
 		out.append("")
 		out.append(name_)
 		out.append_array(_speeds(_frames[i]))
-		out.append("  most draw calls: %d" % _draws[i])
+		out.append("  most draw calls: %d (scene %d, shadows %d, screen %d)" % [_draws[i], _split[i].x, _split[i].y, _split[i].z])
 		out.append("  most triangles: %d" % _tris[i])
 		out.append("  most video memory: %.0f MB" % (_vram[i] / 1048576.0))
 		out.append("  script and physics time: %.2f ms average" % _mean(_code[i]))
@@ -131,6 +149,8 @@ func _write() -> void:
 		f.close()
 	print("\n".join(out))
 	print("BENCHMARK RESULT ", JSON.stringify(data))
+	for s: String in _stalls:
+		print("STALL ", s)
 	print("written to ", path)
 	Game.leave()
 

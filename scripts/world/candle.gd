@@ -9,14 +9,14 @@ var relights := true
 
 var _pivot := Node3D.new()
 var _flame: MeshInstance3D
-var _lamp: OmniLight3D
+var lamp: OmniLight3D
 var _left := 0.0
 var _t := randf() * 10.0
 var _bright := 1.9
 var _shape: CollisionShape3D
 
 
-func setup(shadow: bool, bright := 1.9) -> void:
+func setup(bright := 1.9) -> void:
 	_bright = bright
 	add_child(_pivot)
 	var m := Mats.model("kit_candle")
@@ -29,17 +29,16 @@ func setup(shadow: bool, bright := 1.9) -> void:
 	_flame.position.y = 1.72
 	_flame.scale = Vector3.ONE * 1.5
 	_pivot.add_child(_flame)
-	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(1.0, 0.64, 0.30)
-	_lamp.omni_range = 7.5
-	_lamp.omni_attenuation = 1.3
-	_lamp.position.y = 2.1
-	_lamp.shadow_enabled = shadow
-	_lamp.shadow_caster_mask = 0xFFFFFFFD
-	_lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
-	_lamp.shadow_blur = 1.6
-	_lamp.light_specular = 0.3
-	add_child(_lamp)
+	lamp = OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.64, 0.30)
+	lamp.omni_range = 7.5
+	lamp.omni_attenuation = 1.3
+	lamp.position.y = 2.1
+	lamp.shadow_caster_mask = 0xFFFFFFFD
+	lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	lamp.shadow_blur = 1.6
+	lamp.light_specular = 0.3
+	add_child(lamp)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	_shape = CollisionShape3D.new()
@@ -56,7 +55,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	var on := 1.0 if state == State.LIT else 0.0
 	var flick := 0.88 + 0.12 * sin(_t * 11.0) * sin(_t * 4.3 + 1.0)
-	_lamp.light_energy = lerpf(_lamp.light_energy, _bright * on * flick, minf(1.0, dt * 8.0))
+	lamp.light_energy = lerpf(lamp.light_energy, _bright * on * flick, minf(1.0, dt * 8.0))
 
 
 func _physics_process(dt: float) -> void:

@@ -24,7 +24,7 @@ RUST, HONEY, UMBER, FLAX = '#C46E33', '#F0C78C', '#8A4526', '#F4DFAE'
 # Weeper
 SKY, SHELL, NAVY, TEAR = '#8DB3E2', '#E6BAD2', '#38558C', '#BDEBFF'
 # The Favourite
-VELVET, SNOW, APRICOT, CRIMSON, GOLD = '#F8E9CC', '#FFFDF6', '#E2A66A', '#C2112E', '#F2BE3C'
+VELVET, SNOW, APRICOT, SATIN, GOLD = '#F6E3BE', '#FFFDF6', '#E2A66A', '#2A5BC4', '#F2BE3C'
 
 
 def ear_inner(loc, scale, colour, rot=(0, 0, 0), fabric='felt'):
@@ -176,8 +176,8 @@ def fox_head():
         f += [(i, i + 6, j + 6), (i, j + 6, j)]
     out.append(Shape(v, f, '#FFF6DC', 'cardboard').flat().moved(c, (.25, .35, -.25)))
     for k, w in ((.02, .045), (-.02, .05), (-.06, .035)):
-        out.append(tube([c + Vector((-w, -.022 - .25 * k * .0, k)), c + Vector((w, -.022, k - .02))], .0065, CRIMSON, 'weave', sides=4))
-    out.append(tube(spline([c + Vector((.02, 0, .09)), c + Vector((-.03, -.03, .16)), (.335, -.03, .86)], 6), .006, CRIMSON, 'weave', sides=5))
+        out.append(tube([c + Vector((-w, -.022 - .25 * k * .0, k)), c + Vector((w, -.022, k - .02))], .0065, SATIN, 'weave', sides=4))
+    out.append(tube(spline([c + Vector((.02, 0, .09)), c + Vector((-.03, -.03, .16)), (.335, -.03, .86)], 6), .006, SATIN, 'weave', sides=5))
     return [('mesh', out, (0, 0, 0))], []
 
 
@@ -410,8 +410,8 @@ def elephant_torso():
 
 def bow(side):
     """One plump loop of satin and its hanging tail."""
-    loop = blob(limb([(side * .02, 0, 0), (side * .17, -.02, .085), (side * .32, -.01, .075)], [.045, .110, .095], (1, .55, 1)), CRIMSON, 'weave', 300, lumps=.01, smooth=5, voxel=.016)
-    tail_ = blob(limb([(side * .02, .0, -.02), (side * .10, -.04, -.17), (side * .15, -.05, -.31)], [.035, .055, .080], (1, .30, 1)), CRIMSON, 'weave', 160, lumps=0, smooth=3, voxel=.014)
+    loop = blob(limb([(side * .02, 0, 0), (side * .17, -.02, .085), (side * .32, -.01, .075)], [.045, .110, .095], (1, .55, 1)), SATIN, 'weave', 300, lumps=.01, smooth=5, voxel=.016)
+    tail_ = blob(limb([(side * .02, .0, -.02), (side * .10, -.04, -.17), (side * .15, -.05, -.31)], [.035, .055, .080], (1, .30, 1)), SATIN, 'weave', 160, lumps=0, smooth=3, voxel=.014)
     out = []
     for s in (loop, tail_):
         s.gloss[:] = .35
@@ -434,11 +434,11 @@ def fox_torso():
         d = Vector((math.cos(a), math.sin(a), 0))
         got = hit(t, Vector((0, -.02, .505)) + d, -d)
         ring.append(got[0] + got[1] * .012 if got else Vector((0, -.02, .505)) + d * .2)
-    out.append(tube(ring, .034, CRIMSON, 'weave', sides=8, closed=True, gloss=.35))
+    out.append(tube(ring, .034, SATIN, 'weave', sides=8, closed=True, gloss=.35))
     p, n = hit(t, (0, -2, .49), (0, 1, 0))
     for s in (-1, 1):
         out += [b.moved(p + n * .055) for b in bow(s)]
-    out.append(ball(p + n * .06, (.058, .045, .052), CRIMSON, 'weave', gloss=.35, segs=12, rings=8))
+    out.append(ball(p + n * .06, (.058, .045, .052), SATIN, 'weave', gloss=.35, segs=12, rings=8))
     return [('mesh', out, (0, 0, 0))], [('head', (0, -.02, .545)), ('arm_l', (.245, 0, .44)), ('arm_r', (-.245, 0, .44)), ('legs', (0, 0, .03)), ('tail', (0, .24, .12))]
 
 

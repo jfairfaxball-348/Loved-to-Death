@@ -27,8 +27,8 @@ func _ready() -> void:
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await until(func() -> bool: return main.menus.title.visible)
-	for s: String in ["title", "box", "nave", "chapel", "sewing", "font", "altar", "litter", "hugger", "weeper", "fire", "rip", "sew", "hud", "died", "boss", "ending", "pause"]:
-		if only.is_empty() or s in only:
+	for s: String in ["title", "box", "nave", "chapel", "sewing", "font", "altar", "litter", "hugger", "weeper", "fire", "rip", "sew", "hud", "died", "boss", "ending", "pause", "strips"]:
+		if (only.is_empty() and s != "strips") or s in only:
 			await call("_" + s)
 	print("SHOTS OK: %d" % taken)
 	Game.leave()
@@ -133,11 +133,13 @@ func _altar() -> void:
 	var p := await stage(5, Vector3(-46.2, 0, -89.4), MIXED, 90.0, Vector3(-0.3, 0, -1))
 	main.hud.hush()
 	await secs(0.1)
-	main.camera.stare_at = Vector3(-47.4, 0, -92.4)
+	main.camera.stare_at = Vector3(-47.6, 0, -94.2)
+	main.camera.zoom = 1.25
 	main.camera.snap()
 	await secs(1.2)
 	await save("room_6_altar")
 	main.camera.stare_at = Vector3.INF
+	main.camera.zoom = 1.0
 	p.calm()
 
 
@@ -243,12 +245,10 @@ func _boss() -> void:
 	await save("boss_arm_torn")
 	p.rig.set_part(&"arm_r", &"fox_arm")
 	p.immune = 999.0
-	await until(func() -> bool: return b.act in [&"spin", &"howl", &"sweep", &"pounce"] and b.act_fired, 12.0)
-	await secs(0.1)
+	await until(func() -> bool: return b.act in [&"sweep", &"spin", &"slam"] and b.act_t > 0.35, 14.0)
 	await save("boss_phase_2")
 	b.lose(b.stuffing - b.max_stuffing * 0.245)
-	await until(func() -> bool: return b.act == &"frenzy" and b.act_fired, 12.0)
-	await secs(0.15)
+	await until(func() -> bool: return b.act == &"frenzy" and b.act_t > 0.25 and b.act_t < 0.5 and b.facing.dot(Vector3(0.7, 0, 0.7)) > 0.2, 16.0)
 	await save("boss_phase_3")
 	b.end_act()
 	b.global_position.y = 0.0
@@ -311,3 +311,46 @@ func _ending() -> void:
 	await until(func() -> bool: return main.menus.card.visible)
 	await secs(1.4)
 	await save("ending_card")
+
+
+## Film strips: every few ticks of a movement, cut out and laid side by side.
+func _strips() -> void:
+	var p := await stage(1, Vector3(0.0, 0, -22.0), WORN, 58.0)
+	await secs(0.3)
+	var e := main.level.rooms[1].spawn("hugger", p.global_position + Vector3(-1.5, 0, -1.2))
+	e.stuffing = 20.0
+	e.come_loose()
+	await secs(0.5)
+	p._try_rip()
+	await strip("strip_rip", 18, 4)
+	p = await stage(1, Vector3(-3.0, 0, -31.0), MIXED, 90.0)
+	Input.action_press(&"move_right")
+	await secs(0.35)
+	await strip("strip_walk", 9, 4)
+	Input.action_release(&"move_right")
+	await secs(0.4)
+	p.use_part(&"arm_r", Vector3(1, 0, 1))
+	await strip("strip_slam", 9, 5)
+	await secs(0.5)
+	p.use_part(&"arm_l", Vector3(1, 0, 1))
+	await strip("strip_sweep", 9, 4)
+	await secs(0.5)
+	p.use_part(&"legs", Vector3(1, 0, -1))
+	await strip("strip_hop", 9, 4)
+
+
+func strip(file: String, n: int, ticks: int) -> void:
+	var cut := Vector2i(420, 420)
+	var wide := mini(n, 9)
+	var sheet := Image.create_empty(cut.x * wide, cut.y * ((n - 1) / wide + 1), false, Image.FORMAT_RGB8)
+	for i in n:
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		var at := Vector2i(main.camera.unproject_position(main.player.global_position + Vector3(-0.4, 0.9, -0.4)))
+		sheet.blit_rect(img, Rect2i(at - cut / 2, cut), Vector2i(i % wide, i / wide) * cut)
+		for t in ticks:
+			await get_tree().physics_frame
+	sheet.save_png("%s/%s.png" % [out, file])
+	taken += 1
+	print("SHOT ", file)

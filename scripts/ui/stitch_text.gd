@@ -27,13 +27,15 @@ var colour := Color("#D8344A")
 var sewn := 1.0:
 	set(v):
 		sewn = v
-		queue_redraw()
+		(material as ShaderMaterial).set_shader_parameter(&"sewn", v)
 
 var _stitches: Array[PackedVector2Array] = []
 var _wide := 0.0
+var _mesh: ArrayMesh
 
 
-func _ready() -> void:
+func _init() -> void:
+	material = Mats.shader("stitches")
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -62,6 +64,7 @@ func _lay() -> void:
 		x += (wide + gap) * letter
 	_wide = maxf(0.0, x - gap * letter)
 	custom_minimum_size = Vector2(_wide, 7.0 * letter)
+	_weave()
 
 
 func _sew(pts: Array[Vector2], x: float) -> void:
@@ -87,22 +90,43 @@ func _along(pts: Array[Vector2], d: float) -> Vector2:
 	return pts[-1]
 
 
-func _draw() -> void:
+## Two quads a stitch: every shadow first, then the thread lying over them.
+func _weave() -> void:
 	var w := letter * weight
-	var left := (size.x - _wide) / 2.0
-	var shown := int(ceil(_stitches.size() * sewn))
-	for i in shown:
-		var a := _stitches[i][0] + Vector2(left, 0)
-		var b := _stitches[i][1] + Vector2(left, 0)
-		var drop := Vector2(w * 0.22, w * 0.42)
-		draw_line(a + drop, b + drop, Color(0, 0, 0, 0.55 * colour.a), w * 1.1, true)
-		draw_circle(a + drop, w * 0.5, Color(0, 0, 0, 0.55 * colour.a))
-	for i in shown:
-		var a := _stitches[i][0] + Vector2(left, 0)
-		var b := _stitches[i][1] + Vector2(left, 0)
-		var c := colour.darkened(0.12 * (i % 2))
-		draw_line(a, b, c, w, true)
-		draw_circle(a, w * 0.5, c)
-		draw_circle(b, w * 0.5, c)
-		var up := Vector2(-w * 0.14, -w * 0.16)
-		draw_line(a + up, b + up, colour.lightened(0.35), w * 0.26, true)
+	var v := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var c := PackedColorArray()
+	var ix := PackedInt32Array()
+	for layer in 2:
+		for i in _stitches.size():
+			var a := _stitches[i][0]
+			var b := _stitches[i][1]
+			var half := a.distance_to(b) / 2.0
+			var along := (b - a).normalized() if half > 0.01 else Vector2.RIGHT
+			var across := along.orthogonal()
+			var mid := (a + b) / 2.0 + (Vector2(w * 0.22, w * 0.42) if layer == 0 else Vector2.ZERO)
+			var x := half + w
+			for q: Vector2 in [Vector2(-x, -w), Vector2(x, -w), Vector2(x, w), Vector2(-x, w)]:
+				v.append(mid + along * q.x + across * q.y)
+				uv.append(q)
+				c.append(Color((i + 0.5) / _stitches.size(), 0.0 if layer == 0 else (1.0 if i % 2 else 0.6), clampf(half / 32.0, 0.0, 1.0)))
+			var n := v.size()
+			ix.append_array([n - 4, n - 3, n - 2, n - 4, n - 2, n - 1])
+	_mesh = ArrayMesh.new()
+	if v.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_INDEX] = ix
+	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var m := material as ShaderMaterial
+	m.set_shader_parameter(&"thread", colour)
+	m.set_shader_parameter(&"thick", w)
+
+
+func _draw() -> void:
+	if _mesh and _mesh.get_surface_count() > 0:
+		draw_mesh(_mesh, null, Transform2D(0.0, Vector2((size.x - _wide) / 2.0, 0)))

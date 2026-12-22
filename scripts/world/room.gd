@@ -15,6 +15,8 @@ var entry: LaceDoor
 var exit: LaceDoor
 var foes: Array[Enemy] = []
 var candles: Array[Candle] = []
+## Lamps that throw shadows, but only while Scrap is in the room.
+var shadowed: Array[OmniLight3D] = []
 var boss: Favourite
 var seen := false
 
@@ -36,6 +38,7 @@ func populate() -> void:
 			boss = Favourite.new()
 			add_child(boss)
 			boss.global_position = data.boss
+			boss.den = rect.grow(-2.0)
 			boss.facing = Vector3(0, 0, 1)
 			boss.rig.rotation.y = PI
 			boss.set_physics_process(false)
@@ -53,7 +56,13 @@ func _physics_process(_dt: float) -> void:
 		var zone: Rect2 = data.fight_at
 		if zone.has_point(Vector2(p.global_position.x, p.global_position.z)):
 			_begin()
-	elif state == State.FIGHT and boss == null:
+	elif state == State.FIGHT:
+		# Thrown or charging, something can still end up in the doorway. Back inside.
+		for f: Variant in foes:
+			if is_instance_valid(f) and not f.dead and not rect.grow(-0.3).has_point(Vector2(f.global_position.x, f.global_position.z)):
+				f.global_position = f.indoors(f.global_position)
+		if boss:
+			return
 		foes = foes.filter(func(f: Variant) -> bool: return is_instance_valid(f) and not f.dead)
 		var waves: Array = data.waves
 		if wave + 1 < waves.size():
@@ -98,6 +107,7 @@ func spawn(what: String, at: Vector3) -> Enemy:
 	add_child(e)
 	e.global_position = at
 	e.home = at
+	e.den = rect.grow(-0.9)
 	e.facing = Vector3(Game.rng.randf_range(-1, 1), 0, Game.rng.randf_range(-1, 1)).normalized()
 	foes.append(e)
 	return e
