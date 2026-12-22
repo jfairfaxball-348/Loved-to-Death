@@ -28,7 +28,7 @@ VELVET, SNOW, APRICOT, SATIN, GOLD = '#F6E3BE', '#FFFDF6', '#E2A66A', '#2A5BC4',
 
 
 def ear_inner(loc, scale, colour, rot=(0, 0, 0), fabric='felt'):
-    return ball(loc, scale, colour, fabric, rot, segs=14, rings=8)
+    return ball(loc, scale, colour, fabric, rot, segs=12, rings=7)
 
 
 # --------------------------------------------------------------------- heads
@@ -43,12 +43,12 @@ def scrap_head():
     h = blob([ell((0, -.02, .37), (.46, .41, .37)), ell((.2, -.14, .27), (.22, .21, .18)), ell((-.2, -.14, .27), (.22, .21, .18)),
               ell((.34, .03, .71), (.165, .09, .165), (0, .25, 0)), ell((-.35, .03, .67), (.135, .08, .13), (0, -.35, 0)),
               ell((0, 0, .06), (.18, .17, .10))],
-             OCHRE, 'fleece', 1500, seams=[X], cuts=[X, ((.30, 0, .60), (.6, 0, .8)), ((-.29, 0, .58), (-.6, 0, .8))], paint=paint, seed=3)
-    muzzle = ball((0, -.385, .255), (.2, .15, .15), CREAM, 'felt', segs=18, rings=10)
+             OCHRE, 'fleece', 1200, seams=[X], cuts=[X, ((.30, 0, .60), (.6, 0, .8)), ((-.29, 0, .58), (-.6, 0, .8))], paint=paint, seed=3)
+    muzzle = ball((0, -.385, .255), (.2, .15, .15), CREAM, 'felt', segs=15, rings=8)
     face = [h, muzzle]
     out = face + [ear_inner((.345, -.045, .715), (.10, .035, .10), CREAM, (0, .25, 0)),
                   ear_inner((-.355, -.035, .67), (.078, .03, .075), ROSE, (0, -.35, 0)),
-                  ball((0, -.525, .315), (.075, .045, .052), '#3A1F33', 'velvet', gloss=.6, segs=12, rings=8)]
+                  ball((0, -.525, .315), (.075, .045, .052), '#3A1F33', 'velvet', gloss=.6, segs=10, rings=6)]
     out += eye(h, .205, .43, .112, INK, RED, 4) + eye(h, -.205, .42, .090, '#E8F1FA', '#3E5A86', 2, glint=False)
     out += draw(muzzle, [(0, .275), (0, .205)], .008, INK) + draw(muzzle, [(-.075, .165), (-.035, .188), (0, .203), (.035, .188), (.075, .165)], .008, INK)
     out += seam_arc(h, (0, 0, .36), 34, 205, 15, RED)
@@ -64,7 +64,7 @@ def rabbit_head():
     h = blob([ell((0, -.02, .33), (.37, .35, .32)), ell((.16, -.13, .24), (.19, .18, .15)), ell((-.16, -.13, .24), (.19, .18, .15)),
               ell((0, 0, .06), (.17, .16, .10))]
              + limb(ear_up, [.085, .105, .115, .05], (1, .62, 1)) + limb(ear_flop, [.085, .10, .11, .115, .075], (1, .62, 1)),
-             LILAC, 'fleece', 1500, seams=[((0, 0, 0), (1, 0, 0))], seed=5)
+             LILAC, 'fleece', 1250, seams=[((0, 0, 0), (1, 0, 0))], seed=5)
     muzzle = blob([ell((.075, -.345, .225), (.105, .095, .085)), ell((-.075, -.345, .225), (.105, .095, .085))], MILK, 'felt', 260, lumps=0, smooth=4)
     out = [h, muzzle, ball((0, -.435, .275), (.05, .03, .036), PINK, 'velvet', gloss=.6, segs=10, rings=6)]
     # Inner ears follow the ear curves.
@@ -87,11 +87,11 @@ def bear_head():
     h = blob([ell((0, -.01, .38), (.53, .43, .39)), ell((.26, -.12, .26), (.26, .24, .20)), ell((-.26, -.12, .26), (.26, .24, .20)),
               ell((.43, .04, .68), (.17, .10, .17), (0, .4, 0)), ell((-.43, .04, .68), (.17, .10, .17), (0, -.4, 0)),
               ell((0, 0, .06), (.2, .18, .10))],
-             RUST, 'fleece', 1500, seams=[X], seed=7, lumps=.016)
+             RUST, 'fleece', 1200, seams=[X], seed=7, lumps=.016)
     muzzle = blob([ell((0, -.40, .25), (.25, .17, .165)), ell((.10, -.44, .20), (.13, .12, .10)), ell((-.10, -.44, .20), (.13, .12, .10))],
-                  HONEY, 'felt', 360, lumps=0, smooth=5, seams=[X], pinch=.012)
+                  HONEY, 'felt', 300, lumps=0, smooth=5, seams=[X], pinch=.012)
     out = [h, muzzle, ear_inner((.435, -.045, .685), (.105, .04, .105), HONEY, (0, .4, 0)), ear_inner((-.435, -.045, .685), (.105, .04, .105), HONEY, (0, -.4, 0)),
-           ball((0, -.575, .335), (.105, .055, .068), '#2A1712', 'velvet', gloss=.6, segs=12, rings=8)]
+           ball((0, -.575, .335), (.105, .055, .068), '#2A1712', 'velvet', gloss=.6, segs=11, rings=7)]
     out += eye(h, .20, .475, .088, INK, FLAX, 4) + eye(h, -.20, .47, .080, '#3B241C', FLAX, 2)
     out += draw(muzzle, [(0, .28), (0, .20)], .010, '#2A1712') + draw(muzzle, [(-.13, .20), (-.07, .165), (0, .195), (.07, .165), (.13, .20)], .010, '#2A1712')
     # Worried eyebrows, embroidered.
@@ -108,7 +108,7 @@ def elephant_head():
               ell((.60, .06, .40), (.33, .055, .36), (0, .12, .25)), ell((-.60, .06, .40), (.33, .055, .36), (0, -.12, -.25)),
               ell((.40, .03, .42), (.16, .07, .22)), ell((-.40, .03, .42), (.16, .07, .22))]
              + limb(trunk, [.150, .130, .108, .096, .088, .100]),
-             SKY, 'corduroy', 1900, seams=[X], pinch=.014, seed=9)
+             SKY, 'corduroy', 1500, seams=[X], pinch=.014, seed=9)
     out = [h, ear_inner((.625, -.01, .39), (.235, .03, .265), SHELL, (0, .12, .25)), ear_inner((-.625, -.01, .39), (.235, .03, .265), SHELL, (0, -.12, -.25)),
            ball((.335, -.815, .045), (.055, .04, .045), SHELL, 'felt', (-.7, .6, 0), segs=10, rings=6)]
     for s in (-1, 1):
@@ -116,11 +116,11 @@ def elephant_head():
         out += eye(h, s * .205, .45, r, '#1C2A48', '#DCEBFF', 4, .2)
         p, n = hit(h, (s * .205, -2, .45), (0, 1, 0))
         # Heavy lids that slope down at the outside, then the tears.
-        out.append(ball(p + n * .030 + Vector((s * .012, .004, .072)), (r * 1.16, .066, r * .56), shade(SKY, .90), 'corduroy', (0, s * .50, 0), segs=12, rings=8))
+        out.append(ball(p + n * .030 + Vector((s * .012, .004, .072)), (r * 1.16, .066, r * .56), shade(SKY, .90), 'corduroy', (0, s * .50, 0), segs=10, rings=6))
         for i, (dx, z, k) in enumerate(((.035, .305, 1.15), (.075, .20, .85))):
             got = hit(h, (s * (.205 + dx), -2, z), (0, 1, 0))
             if got:
-                out.append(ball(got[0], (.032 * k, .018, .05 * k), TEAR, 'smooth', gloss=.2, segs=10, rings=6))
+                out.append(ball(got[0], (.032 * k, .018, .05 * k), TEAR, 'smooth', gloss=.2, segs=8, rings=5))
     # Rings of stitching round the trunk.
     for t, r in ((.30, .118), (.48, .10), (.66, .094)):
         pts = spline(trunk, 10)
@@ -151,8 +151,8 @@ def fox_head():
             return APRICOT, 'velvet'
         lower = c[2] < .235 + .10 * max(0, -c[1] - .3) and c[1] < .05
         return (SNOW, 'velvet') if lower else None
-    h = blob(prims, VELVET, 'velvet', 1700, lumps=0, seams=[X], pinch=.010, width=.022, smooth=10, cuts=[((0, 0, .90), (0, 0, 1)), ((0, -.3, .235), (0, .1, 1))], paint=paint)
-    out = [h, ball((0, -.640, .230), (.060, .044, .046), '#17121A', 'smooth', gloss=.25, segs=14, rings=8)]
+    h = blob(prims, VELVET, 'velvet', 1350, lumps=0, seams=[X], pinch=.010, width=.022, smooth=10, cuts=[((0, 0, .90), (0, 0, 1)), ((0, -.3, .235), (0, .1, 1))], paint=paint)
+    out = [h, ball((0, -.640, .230), (.060, .044, .046), '#17121A', 'smooth', gloss=.25, segs=12, rings=7)]
     for s in (-1, 1):
         out += patch(h, (s * .292, -2, .775), (0, 1, 0), .20, '#F3B7A6', 'velvet', 'circle', s * -.28, None, segs=14, stretch=(.44, 1.0), lift=.012)
         # Glass eyes. Perfect, and matching.
@@ -252,7 +252,7 @@ def fox_arm():
 
     def paint(c):
         return (APRICOT, 'velvet') if c[2] < -.31 - .25 * (c[0] - .15) else None
-    a = blob(limb(path, [.115, .10, .135]), VELVET, 'velvet', 1100, lumps=0, pinch=.010, width=.022, seams=[((.08, 0, 0), (.2, 1, 0))],
+    a = blob(limb(path, [.115, .10, .135]), VELVET, 'velvet', 900, lumps=0, pinch=.010, width=.022, seams=[((.08, 0, 0), (.2, 1, 0))],
              cuts=[((.15, 0, -.31), (.25, 0, 1))], paint=paint)
     out = [a, ball((.215, -.215, -.52), (.058, .025, .052), '#F3B7A6', 'velvet', segs=12, rings=7)]
     for k in (-1, 0, 1):
@@ -344,7 +344,7 @@ def fox_legs():
 
     def paint(c):
         return (APRICOT, 'velvet') if c[2] < -.17 else None
-    return legs(prims, VELVET, 'velvet', 950, extras, lumps=0, cuts=[((0, 0, -.17), (0, 0, 1))], paint=paint)
+    return legs(prims, VELVET, 'velvet', 720, extras, lumps=0, cuts=[((0, 0, -.17), (0, 0, 1))], paint=paint)
 
 
 # --------------------------------------------------------------------- bodies (origin at the hips)
@@ -354,7 +354,7 @@ def scrap_torso():
         if c[0] > 0:
             return (TEAL, 'felt') if c[2] > .27 else (MUSTARD, 'felt')
         return (OCHRE, 'fleece') if c[2] > .20 else (ROSE, 'corduroy')
-    t = blob([ell((0, 0, .17), (.325, .285, .24)), ell((0, -.03, .16), (.27, .29, .20)), ell((0, 0, .40), (.25, .215, .20))], OCHRE, 'fleece', 1500,
+    t = blob([ell((0, 0, .17), (.325, .285, .24)), ell((0, -.03, .16), (.27, .29, .20)), ell((0, 0, .40), (.25, .215, .20))], OCHRE, 'fleece', 1200,
              seams=[X], cuts=[X, ((0, 0, .27), (0, 0, 1)), ((0, 0, .20), (0, 0, 1))], paint=paint, seed=31)
     out = [t]
     out += patch(t, (-.02, -2, .20), (0, 1, 0), .155, CREAM, 'felt', 'circle', 0, RED, stretch=(1.05, 1.1))
@@ -381,8 +381,8 @@ def rabbit_torso():
 
 
 def bear_torso():
-    t = blob([ell((0, 0, .21), (.43, .37, .29)), ell((0, -.05, .19), (.36, .37, .24)), ell((0, 0, .47), (.36, .28, .23))], RUST, 'fleece', 1500, seams=[X], seed=35, lumps=.016)
-    belly = ball((0, -.23, .22), (.27, .20, .22), HONEY, 'felt', segs=18, rings=12)
+    t = blob([ell((0, 0, .21), (.43, .37, .29)), ell((0, -.05, .19), (.36, .37, .24)), ell((0, 0, .47), (.36, .28, .23))], RUST, 'fleece', 1300, seams=[X], seed=35, lumps=.016)
+    belly = ball((0, -.23, .22), (.27, .20, .22), HONEY, 'felt', segs=16, rings=10)
     out = [t, belly]
     # Opened once, and closed badly.
     out += draw([t, belly], [(.10, .36), (.12, .26), (.10, .15), (.12, .06)], .009, UMBER)
@@ -410,7 +410,7 @@ def elephant_torso():
 
 def bow(side):
     """One plump loop of satin and its hanging tail."""
-    loop = blob(limb([(side * .02, 0, 0), (side * .17, -.02, .085), (side * .32, -.01, .075)], [.045, .110, .095], (1, .55, 1)), SATIN, 'weave', 300, lumps=.01, smooth=5, voxel=.016)
+    loop = blob(limb([(side * .02, 0, 0), (side * .17, -.02, .085), (side * .32, -.01, .075)], [.045, .110, .095], (1, .55, 1)), SATIN, 'weave', 260, lumps=.01, smooth=5, voxel=.016)
     tail_ = blob(limb([(side * .02, .0, -.02), (side * .10, -.04, -.17), (side * .15, -.05, -.31)], [.035, .055, .080], (1, .30, 1)), SATIN, 'weave', 160, lumps=0, smooth=3, voxel=.014)
     out = []
     for s in (loop, tail_):
@@ -423,7 +423,7 @@ def fox_torso():
     def paint(c):
         front = c[1] < -.10 and abs(c[0]) < .17 + .10 * (c[2] - .1)
         return (SNOW, 'velvet') if front else None
-    t = blob([ell((0, .01, .16), (.295, .275, .23)), ell((0, -.01, .36), (.245, .225, .22)), ell((0, -.10, .42), (.18, .16, .13))], VELVET, 'velvet', 1500, lumps=0,
+    t = blob([ell((0, .01, .16), (.295, .275, .23)), ell((0, -.01, .36), (.245, .225, .22)), ell((0, -.10, .42), (.18, .16, .13))], VELVET, 'velvet', 1150, lumps=0,
              pinch=.010, width=.022, seams=[X], cuts=[((0, -.10, 0), (0, 1, 0)), ((.17, 0, .1), (1, 0, -.10)), ((-.17, 0, .1), (-1, 0, -.10))], paint=paint)
     out = [t]
     out += seam_arc(t, (0, 0, .26), 5, 60, 9, GOLD, length=.045, tilt=0, r=.007) + seam_arc(t, (0, 0, .26), 100, 200, 14, GOLD, length=.045, tilt=0, r=.007)
@@ -434,7 +434,7 @@ def fox_torso():
         d = Vector((math.cos(a), math.sin(a), 0))
         got = hit(t, Vector((0, -.02, .505)) + d, -d)
         ring.append(got[0] + got[1] * .012 if got else Vector((0, -.02, .505)) + d * .2)
-    out.append(tube(ring, .034, SATIN, 'weave', sides=8, closed=True, gloss=.35))
+    out.append(tube(ring, .034, SATIN, 'weave', sides=6, closed=True, gloss=.35))
     p, n = hit(t, (0, -2, .49), (0, 1, 0))
     for s in (-1, 1):
         out += [b.moved(p + n * .055) for b in bow(s)]
@@ -447,7 +447,7 @@ def fox_tail():
 
     def paint(c):
         return (SNOW, 'velvet') if c[2] > .60 else None
-    t = blob(limb(path, [.075, .15, .215, .20, .04]), VELVET, 'velvet', 1300, lumps=0, smooth=11, cuts=[((0, 0, .60), (0, 0, 1))], paint=paint,
+    t = blob(limb(path, [.075, .15, .215, .20, .04]), VELVET, 'velvet', 1050, lumps=0, smooth=11, cuts=[((0, 0, .60), (0, 0, 1))], paint=paint,
              seams=[((.04, 0, 0), (1, 0, 0))], pinch=.010, width=.022)
     out = [t] + seam_line(t, path, (0, 1, .4), 12, GOLD, .05, 0, .008, .12, .8)
     return [('mesh', out, (0, 0, 0))], []

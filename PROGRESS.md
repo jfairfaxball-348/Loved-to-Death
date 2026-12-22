@@ -22,4 +22,4 @@
   second at a time; the same frames drawn but not shown have no stalls (DECISIONS 14).
 - `tools/check.py`, the zip, the Windows workflow and `shots/REVIEW.md` do not exist yet.
 - The exports have not been rebuilt since the switch to Direct3D 12.
-- Heads are 3,500 to 4,500 triangles (target 1,500 to 3,000), The Favourite about 17,400 (target 15,000).
+- Heads are 3,164 to 3,616 triangles (target 3,000). The Favourite is 14,368 (target 15,000).

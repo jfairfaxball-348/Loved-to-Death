@@ -13,8 +13,8 @@ Axes: models face -Y with +Z up, which Godot reads as facing +Z.
 """
 import math
 
+import bpy  # must come first: bmesh and mathutils only exist once it is loaded
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -224,7 +224,7 @@ def blob(prims, colour, fabric='felt', tris=1500, voxel=0.018, smooth=9, seams=(
     return s
 
 
-def ball(loc, scale, colour, fabric='felt', rot=(0, 0, 0), gloss=1.0, segs=14, rings=8, give=1.0):
+def ball(loc, scale, colour, fabric='felt', rot=(0, 0, 0), gloss=1.0, segs=12, rings=7, give=1.0):
     """A plain ellipsoid, for noses, muzzles and pads."""
     if np.isscalar(scale):
         scale = (scale,) * 3
@@ -380,7 +380,7 @@ def stitch(p, n, across, length=0.085, r=0.0105, lift=0.012, colour='#C8323C'):
     a = Vector(across)
     a = (a - n * a.dot(n)).normalized() * (length / 2)
     p = Vector(p)
-    return tube([p - a - n * 0.012, p - a * 0.55 + n * lift, p + a * 0.55 + n * lift, p + a - n * 0.012], r * 1.08, colour, 'weave', sides=4, caps=False)
+    return tube([p - a - n * 0.012, p - a * 0.55 + n * lift, p + a * 0.55 + n * lift, p + a - n * 0.012], r * 1.22, colour, 'weave', sides=3, caps=False)
 
 
 def seam_arc(host, centre, a0, a1, count, colour, axis='x', length=0.085, tilt=0.3, r=0.0105):
@@ -512,7 +512,7 @@ def eye(host, x, z, r, colour, thread='#C8323C', holes=4, gloss=0.3, glint=True)
     return out
 
 
-def draw(hosts, xz, r, colour, lift=0.004, front=True, sides=5):
+def draw(hosts, xz, r, colour, lift=0.004, front=True, sides=4):
     """Embroider a line on the front (or back) of something."""
     pts = []
     y = -2 if front else 2
@@ -520,7 +520,7 @@ def draw(hosts, xz, r, colour, lift=0.004, front=True, sides=5):
         got = hit(hosts, (x, y, z), (0, 1 if front else -1, 0))
         if got:
             pts.append(got[0] + got[1] * lift)
-    return [tube(spline(pts, 4), r, colour, 'weave', sides=sides)] if len(pts) > 1 else []
+    return [tube(spline(pts, 3), r, colour, 'weave', sides=sides)] if len(pts) > 1 else []
 
 
 def tuft(loc, r, seed=0, n=7, spread=0.6, tris=260):

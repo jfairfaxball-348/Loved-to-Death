@@ -53,3 +53,6 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 23. **The narration uses a serif font already on the computer.** Nothing is downloaded or shipped.
 24. **The benchmark, the picture tests and the rule tests stand Scrap straight in a room.** The bot never does.
 25. **Enemies never leave their own room**, so a closed door can't shut one out of its fight.
+26. **Triangles trimmed where nobody can see them.** The Favourite went from about 17,200 to 14,368 (target 15,000).
+    Heads went from as many as 4,528 to between 3,164 and 3,616, still a little over the 3,000 target, because cutting
+    further would coarsen the button eyes and stitches that make the faces. Everything else is within 3,300.
