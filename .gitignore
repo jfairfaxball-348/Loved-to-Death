@@ -1,0 +1,9 @@
+# Godot
+.godot/
+build/
+*.tmp
+# Python
+__pycache__/
+*.pyc
+# Logs from local runs
+*.log
