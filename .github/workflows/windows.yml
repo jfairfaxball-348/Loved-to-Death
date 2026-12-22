@@ -1,0 +1,41 @@
+name: Windows demo
+
+# Check C9: the finished Windows game, played from waking to the ending on a real Windows machine.
+# It runs whenever a new zip is pushed to demo-build.
+on:
+  push:
+    branches: [demo-build]
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch the finished game
+        uses: actions/checkout@v5
+        with:
+          ref: demo-build
+
+      - name: Unzip it
+        shell: pwsh
+        run: |
+          Expand-Archive -Path LovedToDeath-win64.zip -DestinationPath game
+          Get-ChildItem game | Format-Table Name, Length
+
+      - name: Let the bot play it to the end
+        shell: pwsh
+        run: |
+          $log = Join-Path $PWD 'run.log'
+          # A windowed program doesn't hold up the script or print anything, so wait for it and read its log.
+          $game = Start-Process -FilePath 'game\LovedToDeath.exe' -PassThru -Wait -ArgumentList '--headless', '--fixed-fps', '60', '--log-file', $log, '--', '--autoplay', '--seed=1'
+          Write-Output "The game closed with code $($game.ExitCode)"
+          if (-not (Test-Path $log)) { Write-Output '::error::The game left no log'; exit 1 }
+          Get-Content $log
+          $last = Select-String -Path $log -Pattern '^BOT RESULT (\{.*\})' | Select-Object -Last 1
+          if (-not $last) { Write-Output '::error::The log has no result, so the bot never finished'; exit 1 }
+          $result = $last.Matches[0].Groups[1].Value
+          if (($result | ConvertFrom-Json).outcome -ne 'ending') { Write-Output "::error::The bot did not reach the ending: $result"; exit 1 }
+          Write-Output "::notice title=Played to the ending on Windows::$result"
