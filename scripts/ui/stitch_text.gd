@@ -21,6 +21,7 @@ var text := "":
 		queue_redraw()
 var letter := 10.0
 var gap := 1.6
+var weight := 0.42
 var colour := Color("#D8344A")
 ## How much of it has been sewn so far, for titles that stitch themselves in.
 var sewn := 1.0:
@@ -87,7 +88,7 @@ func _along(pts: Array[Vector2], d: float) -> Vector2:
 
 
 func _draw() -> void:
-	var w := letter * 0.42
+	var w := letter * weight
 	var left := (size.x - _wide) / 2.0
 	var shown := int(ceil(_stitches.size() * sewn))
 	for i in shown:

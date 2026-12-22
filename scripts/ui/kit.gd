@@ -47,7 +47,8 @@ static func label(text: String, size: int, colour := CREAM, italic := false) -> 
 static func button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 58)
+	b.custom_minimum_size = Vector2(340, 58)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_override(&"font", serif())
 	b.add_theme_font_size_override(&"font_size", 26)
 	for pair: Array in [[&"font_color", CREAM], [&"font_hover_color", Color.WHITE], [&"font_pressed_color", GOLD], [&"font_focus_color", Color.WHITE]]:

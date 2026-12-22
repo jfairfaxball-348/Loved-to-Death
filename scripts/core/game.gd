@@ -62,6 +62,16 @@ func hit_stop(ticks: int, speed := 0.04) -> void:
 		Engine.time_scale = speed
 
 
+## Wait in real seconds, stopping while paused. Counted in physics ticks, because Godot's own physics timers
+## run fast or slow with the frame rate once they ignore hit-stop.
+func wait(seconds: float, through_pause := false) -> void:
+	var left := int(ceil(seconds * Engine.physics_ticks_per_second))
+	while left > 0:
+		await get_tree().physics_frame
+		if through_pause or not get_tree().paused:
+			left -= 1
+
+
 func end_hit_stop() -> void:
 	_slow = 0
 	Engine.time_scale = 1.0

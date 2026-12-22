@@ -80,6 +80,14 @@ func _sky() -> void:
 	_moon.light_angular_distance = 0.0
 	_moon.rotation_degrees = Vector3(-50, -118, 0)
 	add_child(_moon)
+	var attic := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(260, 260)
+	attic.mesh = pm
+	attic.material_override = Mats.shader("boards", {"noise_tex": Mats.noise})
+	attic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	attic.position = Vector3(-26, -0.05, -48)
+	add_child(attic)
 
 
 func _set_mood(i: int, seconds: float) -> void:
@@ -326,7 +334,7 @@ func _furnish_box() -> void:
 	put(0, "kit_stencil_keys", Vector3(1.2, 0.012, 3.6), 45)
 	put(0, "kit_stencil_arrow", Vector3(0, 0.012, -2.6), 0)
 	for p: Array in [[-4.6, 3.9, 0, 1.1], [4.7, 0.8, 70, 0.9], [-4.4, -4.2, 130, 1.3], [-3.7, -3.3, 20, 0.8], [4.6, 4.6, 200, 1.2], [-4.9, 0.3, 90, 0.9]]:
-		put(0, "kit_paper", Vector3(p[0], 0, p[1]), p[2], Vector3.ONE * float(p[3]))
+		put(0, "kit_peanuts", Vector3(p[0], 0, p[1]), p[2], Vector3.ONE * float(p[3]))
 	put(0, "kit_block", Vector3(3.9, 0, -4.2), 24)
 	solid(Vector3(3.9, 0, -4.2), 0.5)
 	put(0, "kit_spool_blue", Vector3(-4.6, 0.55, -1.8), 20, Vector3(0.8, 0.8, 0.8))
@@ -423,7 +431,7 @@ func _furnish_font() -> void:
 	top.scale = Vector3(1.35, 1, 1.35)
 	top.position = at + Vector3(0, 0.86, 0)
 	rooms[POOL_ROOM].add_child(top)
-	for p: Vector2 in [Vector2(-38.6, -50.6), Vector2(-55.0, -53.6), Vector2(-39.0, -67.2), Vector2(-54.2, -62.6)]:
+	for p: Vector2 in [Vector2(-55.0, -53.6), Vector2(-54.2, -62.6), Vector2(-50.6, -67.6)]:
 		put(4, "kit_pillar", Vector3(p.x, 0, p.y), 0, Vector3.ONE, true, Color(0.72, 0.84, 1.12))
 		solid(Vector3(p.x, 0, p.y), 0.72)
 	for x: float in [-56.0, -40.0]:

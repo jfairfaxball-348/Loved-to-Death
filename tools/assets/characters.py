@@ -471,7 +471,12 @@ def heart():
 
 
 def puff():
-    return [('mesh', [tuft((0, 0, 0), .16, 21, 8, .62, 220)], (0, 0, 0))], []
+    rng = np.random.default_rng(21)
+    prims = [ell((0, 0, 0), .125)]
+    for _ in range(9):
+        d = rng.normal(size=3)
+        prims.append(ell(d / np.linalg.norm(d) * rng.uniform(.07, .115), rng.uniform(.070, .105)))
+    return [('mesh', [blob(prims, STUFFING, 'stuffing', 260, voxel=.013, smooth=7, lumps=.012, seed=4)], (0, 0, 0))], []
 
 
 def joint_tuft():

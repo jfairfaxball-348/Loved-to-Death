@@ -9,6 +9,7 @@ var prompt := KeyPrompt.new()
 var card := PartCard.new()
 var line := UiKit.label("", 42, UiKit.CREAM, true)
 var fray := ColorRect.new()
+var threads := LooseThreads.new()
 var gone := StitchText.new()
 
 var _lines: Array = []
@@ -26,6 +27,7 @@ func _ready() -> void:
 	fray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fray.material = Mats.shader("fray", {"noise_tex": Mats.noise})
 	add_child(fray)
+	add_child(threads)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
@@ -44,7 +46,7 @@ func _ready() -> void:
 func _layout() -> void:
 	var s := get_viewport().get_visible_rect().size
 	heart.position = Vector2(46, s.y - 226)
-	doll.position = Vector2(s.x - 352, s.y - 330)
+	doll.position = Vector2(s.x - 352, s.y - 390)
 	ribbon.position = Vector2(s.x / 2.0, 74)
 	line.size = Vector2(1240, 120)
 	line.position = Vector2((s.x - 1240) / 2.0, s.y - 250)
@@ -107,6 +109,7 @@ func _process(dt: float) -> void:
 	_shown = lerpf(_shown, low, minf(1.0, dt * 3.0))
 	(fray.material as ShaderMaterial).set_shader_parameter(&"k", _shown)
 	(fray.material as ShaderMaterial).set_shader_parameter(&"hurt", _hurt)
+	threads.k = _shown
 	heart.level = p.fraction()
 	heart.rush = p.unravel > 0.0 or p.burn > 0.0
 	heart.still = p.safe or p.whole or Game.cutscene
@@ -146,7 +149,10 @@ func _prompt_for(p: Player) -> void:
 	if at.is_finite():
 		prompt.visible = true
 		prompt.position = Game.camera.unproject_position(at)
-		card.position = (prompt.position + Vector2(90, -120)).clamp(Vector2(20, 20), _root.size - card.size - Vector2(20, 20))
+		var side := prompt.position + Vector2(prompt.wide() + 26, -card.size.y / 2.0)
+		if side.x + card.size.x > _root.size.x - 20:
+			side.x = prompt.position.x - 56 - card.size.x
+		card.position = side.clamp(Vector2(20, 20), _root.size - card.size - Vector2(20, 20))
 
 
 # =================================================================== the heart
@@ -227,7 +233,7 @@ class HeartGauge:
 
 class PaperDoll:
 	extends Control
-	const AT := {&"head": Vector2(150, 14), &"arm_r": Vector2(32, 150), &"arm_l": Vector2(268, 150), &"legs": Vector2(150, 288)}
+	const AT := {&"head": Vector2(46, 104), &"arm_r": Vector2(30, 212), &"arm_l": Vector2(270, 212), &"legs": Vector2(150, 348)}
 	var _view := SubViewport.new()
 	var _rig: PlushRig
 	var _pic := TextureRect.new()
@@ -238,8 +244,8 @@ class PaperDoll:
 	var _dirty := true
 
 	func _ready() -> void:
-		size = Vector2(300, 320)
-		_view.size = Vector2i(300, 300)
+		size = Vector2(300, 380)
+		_view.size = Vector2i(300, 360)
 		_view.own_world_3d = true
 		_view.transparent_bg = true
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -253,8 +259,8 @@ class PaperDoll:
 		var cam := Camera3D.new()
 		cam.environment = env
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 2.05
-		cam.position = Vector3(0, 0.86, 4)
+		cam.size = 2.46
+		cam.position = Vector3(0, 1.065, 4)
 		_view.add_child(cam)
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-38, 24, 0)
@@ -262,7 +268,7 @@ class PaperDoll:
 		_view.add_child(sun)
 		_pic.texture = _view.get_texture()
 		_pic.position = Vector2(0, 6)
-		_pic.size = Vector2(300, 300)
+		_pic.size = Vector2(300, 360)
 		_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pic.material = Mats.shader("paper")
 		_pic.show_behind_parent = true
@@ -430,7 +436,11 @@ class KeyPrompt:
 		_text = text
 		_k = k
 		_label.text = text
-		_label.position.x = 34.0 if key != "" else -_label.size.x / 2.0
+		_label.reset_size()
+		_label.position = Vector2(42.0 if key != "" else -_label.size.x / 2.0, -_label.size.y / 2.0)
+
+	func wide() -> float:
+		return 42.0 + _label.size.x
 
 	func _process(dt: float) -> void:
 		_t += dt
@@ -457,44 +467,123 @@ class KeyPrompt:
 
 class PartCard:
 	extends PanelContainer
-	var _name := UiKit.label("", 25, UiKit.GOLD)
-	var _does := UiKit.label("", 20)
-	var _old := UiKit.label("", 19, UiKit.DIM)
-	var _old_does := UiKit.label("", 18, UiKit.DIM, true)
-	var _slot: StringName
-	var _st := 1.0
-	var _old_st := 1.0
+	## What this part does, against what is there now.
+	var _name := UiKit.label("", 27, UiKit.GOLD)
+	var _does := UiKit.label("", 21)
+	var _old := UiKit.label("", 20, UiKit.DIM)
+	var _old_does := UiKit.label("", 19, UiKit.DIM, true)
+	var _key := Pips.new()
+	var _new_pips := Pips.new()
+	var _old_pips := Pips.new()
 
 	func _ready() -> void:
-		add_theme_stylebox_override(&"panel", UiKit.Felt.new(Color("#2B1522", 0.94)))
+		var felt := UiKit.Felt.new(Color("#2B1522", 0.95))
+		felt.set_content_margin_all(20)
+		add_theme_stylebox_override(&"panel", felt)
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override(&"separation", 3)
+		v.add_theme_constant_override(&"separation", 4)
+		var top := HBoxContainer.new()
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_key.custom_minimum_size = Vector2(56, 44)
+		top.add_child(_name)
+		top.add_child(_key)
 		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(330, 16)
-		for c: Control in [_name, _does, gap, _old, _old_does]:
+		gap.custom_minimum_size = Vector2(330, 10)
+		_new_pips.custom_minimum_size = Vector2(0, 16)
+		_old_pips.custom_minimum_size = Vector2(0, 16)
+		for c: Control in [top, _does, _new_pips, gap, _old, _old_does, _old_pips]:
+			v.add_child(c)
 			if c is Label:
 				(c as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			v.add_child(c)
+		_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		add_child(v)
 
 	func compare(p: Player) -> void:
-		_slot = p.sew_slot if p.mode == Player.Mode.SEW else p.slot_for(p.over.id)
+		var slot := p.sew_slot if p.mode == Player.Mode.SEW else p.slot_for(p.over.id)
 		var now := Parts.info(p.over.id)
-		var was := Parts.info(p.rig.parts[_slot])
+		var was := Parts.info(p.rig.parts[slot])
 		_name.text = String(now.name)
 		_does.text = String(now.does) + "."
-		_old.text = "In place of: " + String(was.name).to_lower()
+		_old.text = "In place of " + String(was.name).to_lower()
 		_old_does.text = String(was.does) + "."
-		_st = p.over.stitches / 100.0
-		_old_st = p.stitches[_slot] / 100.0 if not Parts.is_bare(p.rig.parts[_slot]) else -1.0
+		_key.key = {&"head": "Q", &"legs": "SPACE", &"arm_r": "LMB", &"arm_l": "RMB"}.get(slot, "E")
+		_new_pips.show_stitches(p.over.stitches / 100.0, UiKit.GOLD)
+		_old_pips.visible = not Parts.is_bare(p.rig.parts[slot])
+		_old_pips.show_stitches(p.stitches[slot] / 100.0, UiKit.DIM)
+		_key.queue_redraw()
 		reset_size()
+
+
+## A row of remaining stitches, or the button a part would answer to.
+class Pips:
+	extends Control
+	var key := ""
+	var _k := 1.0
+	var _tone := UiKit.GOLD
+
+	func show_stitches(k: float, tone: Color) -> void:
+		_k = k
+		_tone = tone
 		queue_redraw()
 
 	func _draw() -> void:
-		var y := 84.0
-		UiKit.key(self, Vector2(size.x - 34, 34), {&"head": "Q", &"legs": "SPACE", &"arm_r": "LMB", &"arm_l": "RMB"}.get(_slot, "E"), 1.0, 0.0, 0.86)
+		if key != "":
+			UiKit.key(self, Vector2(size.x - (46 if key == "SPACE" else 24), 20), key, 1.0, 0.0, 0.92)
+			return
 		for i in 20:
-			draw_line(Vector2(18 + i * 9.0, y), Vector2(23 + i * 9.0, y - 5), UiKit.GOLD if i < int(ceil(_st * 20.0)) else Color(0.4, 0.3, 0.3), 3.0, true)
-		if _old_st >= 0.0:
-			for i in 10:
-				draw_line(Vector2(size.x - 110 + i * 9.0, y), Vector2(size.x - 105 + i * 9.0, y - 5), UiKit.DIM if i < int(ceil(_old_st * 10.0)) else Color(0.3, 0.22, 0.24), 3.0, true)
+			draw_line(Vector2(2 + i * 11.0, 12), Vector2(8 + i * 11.0, 5), _tone if i < int(ceil(_k * 20.0)) else Color(0.42, 0.32, 0.34, 0.7), 3.4, true)
+
+
+# =================================================================== the edges
+
+## Threads hanging in from the edge of the screen as Scrap runs low.
+class LooseThreads:
+	extends Control
+	const TONES: Array[Color] = [Color("#CDB593"), Color("#A98B6C"), Color("#8E4A4C"), Color("#C9A25A"), Color("#6E5A66")]
+	var k := 0.0
+	var _t := 0.0
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		_t += dt
+		var on := k > 0.02
+		if on or visible:
+			visible = on
+			queue_redraw()
+
+	func _draw() -> void:
+		var around := (size.x + size.y) * 2.0
+		var n := 230
+		for i in n:
+			var a := fmod(i * 0.61803399 + 0.13 * sin(i * 7.7), 1.0) * around
+			var at: Vector2
+			var inward: Vector2
+			if a < size.x:
+				at = Vector2(a, 0)
+				inward = Vector2.DOWN
+			elif a < size.x + size.y:
+				at = Vector2(size.x, a - size.x)
+				inward = Vector2.LEFT
+			elif a < size.x * 2.0 + size.y:
+				at = Vector2(a - size.x - size.y, size.y)
+				inward = Vector2.UP
+			else:
+				at = Vector2(0, a - size.x * 2.0 - size.y)
+				inward = Vector2.RIGHT
+			var r := absf(sin(i * 12.9898) * 43758.5453)
+			r -= floorf(r)
+			var long := (60.0 + 300.0 * r * r * r + 90.0 * r) * k
+			var curl := (0.35 + r) * (1.0 if i % 2 else -1.0)
+			var side := inward.orthogonal()
+			var pts := PackedVector2Array()
+			for j in 9:
+				var q := j / 8.0
+				var bend := sin(q * (2.6 + 3.0 * r) + i) - sin(float(i))
+				pts.append(at + inward * long * q * (1.0 - 0.12 * q) + side * (bend * long * 0.20 * curl + sin(_t * 1.1 + i + q * 2.0) * 3.0 * q))
+			var c := TONES[i % TONES.size()]
+			c.a = clampf(k * 2.2, 0.0, 0.92)
+			draw_polyline(pts, Color(0, 0, 0, 0.45 * c.a), 3.6, true)
+			draw_polyline(pts, c, 1.5 + 1.3 * r, true)

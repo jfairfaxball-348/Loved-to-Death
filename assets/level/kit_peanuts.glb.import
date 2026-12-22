@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bdpoefia210xx"
-path="res://.godot/imported/kit_paper.glb-100614f8bb5c0e41e27e890c4b303ce9.scn"
+uid="uid://bl8qu5lcj550y"
+path="res://.godot/imported/kit_peanuts.glb-80d721c70906c127d4282bc7e3ff64ca.scn"
 
 [deps]
 
-source_file="res://assets/level/kit_paper.glb"
-dest_files=["res://.godot/imported/kit_paper.glb-100614f8bb5c0e41e27e890c4b303ce9.scn"]
+source_file="res://assets/level/kit_peanuts.glb"
+dest_files=["res://.godot/imported/kit_peanuts.glb-80d721c70906c127d4282bc7e3ff64ca.scn"]
 
 [params]
 

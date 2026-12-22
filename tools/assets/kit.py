@@ -476,12 +476,14 @@ def patch(hosts, origin, direction, size, colour, fabric='felt', kind='square', 
     return out
 
 
-def button(loc, normal, r, colour, thread='#C8323C', holes=4, gloss=0.35):
+def button(loc, normal, r, colour, thread='#C8323C', holes=4, gloss=0.35, segs=13):
     """A sewn-on button: raised rim, holes, crossed thread."""
     n = Vector(normal).normalized()
     p = Vector(loc)
-    out = [lathe([(0, 0.20 * r), (0.52 * r, 0.20 * r), (0.66 * r, 0.36 * r), (0.84 * r, 0.40 * r), (0.98 * r, 0.26 * r), (r, 0.02 * r), (0.9 * r, -0.3 * r)],
-                 colour, 'smooth', 13, gloss, p, n)]
+    rim = [(0, 0.20), (0.52, 0.20), (0.66, 0.36), (0.84, 0.40), (0.98, 0.26), (1, 0.02), (0.9, -0.3)]
+    if segs > 20:
+        rim = [(0, 0.20), (0.50, 0.20), (0.57, 0.23), (0.64, 0.33), (0.72, 0.39), (0.80, 0.405), (0.88, 0.385), (0.95, 0.32), (0.99, 0.20), (1, 0.04), (0.97, -0.16), (0.9, -0.3)]
+    out = [lathe([(a * r, b * r) for a, b in rim], colour, 'smooth', segs, gloss, p, n)]
     u = n.orthogonal().normalized()
     if abs(n.z) < 0.95:
         u = Vector((0, 0, 1)).cross(n).normalized()
@@ -490,11 +492,11 @@ def button(loc, normal, r, colour, thread='#C8323C', holes=4, gloss=0.35):
     k = 0.22 * r if holes == 4 else 0.27 * r
     top = p + n * 0.205 * r
     for a, b in spots:
-        out.append(lathe([(0, 0), (0.13 * r, -0.01 * r)], '#0B080C', 'smooth', 6, 1.0, top + (u * a + w * b) * k + n * 0.012 * r, n))
+        out.append(lathe([(0, 0), (0.13 * r, -0.01 * r)], '#0B080C', 'smooth', 6 if segs < 20 else 16, 1.0, top + (u * a + w * b) * k + n * 0.012 * r, n))
     pairs = [(0, 2), (1, 3)] if holes == 4 else [(0, 1)]
     for a, b in pairs:
         s, e = (top + (u * spots[i][0] + w * spots[i][1]) * k for i in (a, b))
-        out.append(tube([s - n * 0.02 * r, s.lerp(e, 0.3) + n * 0.09 * r, s.lerp(e, 0.7) + n * 0.09 * r, e - n * 0.02 * r], 0.075 * r, thread, 'weave', sides=4, caps=False))
+        out.append(tube([s - n * 0.02 * r, s.lerp(e, 0.3) + n * 0.09 * r, s.lerp(e, 0.7) + n * 0.09 * r, e - n * 0.02 * r], 0.075 * r, thread, 'weave', sides=4 if segs < 20 else 8, caps=False))
     return out
 
 

@@ -125,13 +125,10 @@ def kit_wall():
 
 
 def kit_wall_window():
-    hole = in_arch(.78, 1.9, 4.2, 5.65)
     out = quilted(4, 1.35, 6.0, (PLUM, PLUM2, PLUM, shade(PLUM, .9)), inside=in_arch(.86, 1.85, 4.2, 5.75), step=.16)
     out.append(sheet(4, 1.2, 16, 5, lambda a, b: .05, DUST, 'corduroy', origin=(0, 0, .15)))
     out += wall_trim()
     out.append(cushion((4, .5, .16), (0, .22, 6.16), puff=.02, div=3, colour=SOOT))
-    frame = [(x * .86, z) for x, z in arch(1, 0, 1)]
-    pts = [Vector((x, -.12, 1.9 + (z * 3.8 if False else 0))) for x, z in frame]
     edge = [(-.84, 1.9)] + [(x, z) for x, z in arch(.84, 4.2, 5.72)[1:-1]] + [(.84, 1.9)]
     out.append(tube([Vector((x, -.11, z)) for x, z in edge], .105, BONE, 'felt', sides=8, give=0))
     out += roll((-.92, -.13, 1.86), (.92, -.13, 1.86), .12, BONE, 'felt', thread=WINE)
@@ -225,7 +222,7 @@ def kit_floor_warm():
 
 
 def kit_floor_card():
-    s = [sheet(4, 4, 8, 8, lambda a, b: .012 * math.sin(a * 2.1 + b) * math.cos(b * 1.7) - .012, CARD, 'cardboard', 'floor')]
+    s = [sheet(4, 4, 8, 8, lambda a, b: .010 * math.sin(math.pi * a / 2) * math.sin(math.pi * b / 2) - .010, CARD, 'cardboard', 'floor')]
     return [('mesh', s, (0, 0, 0))], []
 
 
@@ -246,8 +243,15 @@ def kit_pillar():
         pts = [c + Vector((0, 0, z)) for z in np.linspace(.4, 5.7, 7)]
         out.append(tube(pts, [.19, .205, .20, .21, .20, .205, .19], (DUST, shade(DUST, .86))[i % 2], 'felt' if i % 2 else 'corduroy', sides=8, give=0, caps=False))
     for z, r, w, c in ((.20, .66, .20, SOOT), (.46, .57, .10, WINE), (3.1, .56, .10, WINE), (3.3, .555, .05, GOLD), (5.55, .60, .12, WINE), (5.85, .72, .20, BONE)):
-        ring = [Vector((math.cos(t) * (r - w * .6), math.sin(t) * (r - w * .6), z)) for t in np.linspace(0, 2 * math.pi, 15)[:-1]]
-        out.append(tube(ring, w, c, 'velvet' if c != BONE else 'felt', sides=7, closed=True, give=0))
+        ring = [Vector((math.cos(t) * (r - w * .6), math.sin(t) * (r - w * .6), z)) for t in np.linspace(0, 2 * math.pi, 27)[:-1]]
+        out.append(tube(ring, w, c, 'velvet' if c != BONE else 'felt', sides=8, closed=True, give=0))
+    # The camera looks down on these, so the top is a plump cushion with a button in it.
+    out.append(lathe([(0, 5.98), (.07, 6.00), (.16, 6.10), (.34, 6.17), (.52, 6.12), (.62, 6.0), (.64, 5.86), (.5, 5.8)], DUST, 'velvet', 28, 1))
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        d = Vector((math.cos(a), math.sin(a), 0))
+        out.append(tube([d * .08 + Vector((0, 0, 6.02)), d * .34 + Vector((0, 0, 6.18)), d * .60 + Vector((0, 0, 6.03))], .014, GOLD, 'weave', sides=4, caps=False, give=0))
+    out += button((0, 0, 6.02), (0, 0, 1), .11, GOLD, WINE, 4, .4)
     for i in range(10):
         a = 2 * math.pi * i / 10
         n = Vector((math.cos(a), math.sin(a), 0))
@@ -321,7 +325,7 @@ def text(body, size, colour, fabric='cardboard'):
     c = bpy.data.curves.new('t', 'FONT')
     c.body, c.size, c.align_x, c.align_y = body, size, 'CENTER', 'CENTER'
     c.extrude = .003
-    c.resolution_u = 2
+    c.resolution_u = 5
     o = bpy.data.objects.new('t', c)
     bpy.context.scene.collection.objects.link(o)
     bpy.context.view_layer.update()
@@ -356,7 +360,8 @@ def kit_stencil_arrow():
 
 def board(w, h, holes=None, step=.25, bend=.05, seed=0, y=0.0, tape=False):
     """A sheet of corrugated card, sagging a little, with its cut edge showing."""
-    f = lambda a, b: bend * math.sin(a * .9 + seed) * math.sin(b * 1.1 + seed * 2)
+    # Flat along its edges, so neighbouring sheets meet.
+    f = lambda a, b: bend * math.sin(math.pi * a / 2 + seed % 2 * math.pi) * math.sin(b * 1.1 + seed * 2) * min(1, b * 2, max(0, (h - b) * 2))
     s = sheet(w, h, int(w / step), int(h / step), f, lambda a, b: CARD if (a * 3 + b) % 7 > .5 else shade(CARD, .94), 'cardboard', origin=(0, y, 0))
     if holes:
         c = s.v[s.f].mean(axis=1)
@@ -402,10 +407,17 @@ def kit_flap():
     return [('mesh', out, (0, 0, 0))], []
 
 
-def kit_paper():
-    """Crumpled packing paper."""
-    b = blob([ell((0, 0, .18), (.34, .30, .22)), ell((.18, .1, .16), (.2, .22, .18)), ell((-.16, -.12, .14), (.22, .2, .16))], '#CDBE9E', 'cardboard', 170, voxel=.05, smooth=1, lumps=.12, seed=9).flat()
-    return [('mesh', b, (0, 0, 0))], []
+def kit_peanuts():
+    """Packing foam, in the shape everyone has fished out of a box."""
+    out = []
+    rng = np.random.default_rng(12)
+    for i, (x, y, z) in enumerate(((0, 0, .13), (.42, .12, .13), (-.30, .34, .13), (.12, .22, .34), (-.36, -.22, .13), (.26, -.34, .13))):
+        a = rng.uniform(0, 6.28)
+        pts = [(-.21, -.07, 0), (-.10, .06, 0), (.10, -.06, 0), (.21, .07, 0)]
+        s = blob(limb(pts, [.105, .098, .098, .105]), ('#B9C7A6', '#CDB4B0', '#C9BE9F')[i % 3], 'smooth', 170, voxel=.026, smooth=3, lumps=.018, seed=i, give=0)
+        s.gloss[:] = .9
+        out.append(s.moved((x, y, z), (rng.uniform(-.3, .3), rng.uniform(-.3, .3), a)))
+    return [('mesh', out, (0, 0, 0))], []
 
 
 def kit_block():
@@ -471,7 +483,7 @@ def kit_needle():
 
 
 def kit_button():
-    return [('mesh', button((0, 0, .02), (0, 0, 1), .8, '#C98A2E', '#7A2238', 4, .4), (0, 0, 0))], []
+    return [('mesh', button((0, 0, .02), (0, 0, 1), .8, '#C98A2E', '#7A2238', 4, .4, segs=44), (0, 0, 0))], []
 
 
 # --------------------------------------------------------------------- the font and the high altar
@@ -593,7 +605,7 @@ def kit_lectern():
 PARTS = {f.__name__: f for f in (
     kit_wall, kit_wall_window, kit_glass, kit_wall_arch, kit_low, kit_post, kit_lace,
     kit_floor, kit_floor_moss, kit_floor_crypt, kit_floor_warm, kit_floor_card, kit_rug, kit_pillar, kit_pew,
-    kit_candle, kit_candles, kit_flame, kit_stencil_keys, kit_stencil_arrow, kit_box_wall, kit_box_torn, kit_box_low, kit_flap, kit_paper, kit_block,
+    kit_candle, kit_candles, kit_flame, kit_stencil_keys, kit_stencil_arrow, kit_box_wall, kit_box_torn, kit_box_low, kit_flap, kit_peanuts, kit_block,
     kit_pincushion, kit_spool, kit_spool_blue, kit_hook, kit_tape, kit_needle, kit_button,
     kit_basin, kit_water, kit_kerb, kit_altar, kit_rose, kit_rose_glass, kit_banner, kit_step, kit_lectern)}
 

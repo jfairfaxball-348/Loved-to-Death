@@ -19,6 +19,7 @@ var _mark: ShaderMaterial
 var _contact: ShaderMaterial
 var _halo_mat: ShaderMaterial
 var _flame_mat: ShaderMaterial
+var _fire_mat: ShaderMaterial
 var _quad := PlaneMesh.new()
 var _glow_mats := {}
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_contact = Mats.shader("contact")
 	_halo_mat = Mats.shader("halo")
 	_flame_mat = Mats.shader("flame")
+	_fire_mat = Mats.shader("fire", {"noise_tex": Mats.noise})
 	_make_fan()
 	for k: StringName in KINDS:
 		_pools[k] = []
@@ -189,16 +191,51 @@ func _fire(amount: int, radius: float, height: float, size: float) -> GPUParticl
 	return e
 
 
-func body_flames(size: float) -> GPUParticles3D:
-	var e := _fire(26, 0.34 * size, 1.5, 0.75 * size)
-	e.position.y = 0.35 * size
-	return e
+## A clump of burning tongues. spots are (x, y, z, scale).
+func _tongues(spots: Array[Vector4]) -> MultiMeshInstance3D:
+	var n := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Mats.mesh("kit_flame")
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var q := spots[i]
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3(q.w, q.w * 1.15, q.w)), Vector3(q.x, q.y, q.z)))
+	n.multimesh = mm
+	n.material_override = _fire_mat
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_instance_shader_parameter(&"heat", 0.0)
+	return n
 
 
-func floor_fire(radius: float) -> GPUParticles3D:
-	var e := _fire(64, radius * 0.92, 1.3, 0.95)
-	e.position.y = 0.08
-	return e
+## Fire on a toy, licking up from its shoulders and back.
+func body_flames(size: float) -> Node3D:
+	var spots: Array[Vector4] = []
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.4 * (i % 2)
+		var up: float = [0.30, 0.62, 0.95][i % 3]
+		var r: float = [0.30, 0.34, 0.26][i % 3]
+		spots.append(Vector4(cos(a) * r, up, sin(a) * r, [1.7, 2.1, 2.4][i % 3]) * size)
+	spots.append(Vector4(0.05, 1.22, 0.0, 2.6) * size)
+	var n := _tongues(spots)
+	var e := _fire(12, 0.34 * size, 1.9, 0.10 * size)
+	e.position.y = 0.6 * size
+	n.add_child(e)
+	return n
+
+
+## Burning felt: a ring of flame round a black hole in the cloth.
+func floor_fire(radius: float) -> Node3D:
+	var spots: Array[Vector4] = []
+	for i in 22:
+		var a := i * 2.39996
+		var r := radius * (0.30 + 0.62 * sqrt(float(i) / 22.0))
+		spots.append(Vector4(cos(a) * r, 0.0, sin(a) * r, 1.6 + 1.7 * fmod(i * 0.618, 1.0)))
+	var n := _tongues(spots)
+	var e := _fire(22, radius * 0.9, 1.9, 0.13)
+	e.position.y = 0.25
+	n.add_child(e)
+	return n
 
 
 func _fan_at(at: Vector3, yaw: float, height: float, shape: Vector4, paint: Color, time: float, grow := 0.0) -> void:
@@ -255,12 +292,12 @@ func stream(who: Plush, dir: Vector3, reach: float, seconds: float) -> void:
 	pm.initial_velocity_min = reach / 0.62
 	pm.initial_velocity_max = reach / 0.50
 	pm.gravity = Vector3(0, -3.6, 0)
-	pm.scale_min = 0.10
-	pm.scale_max = 0.30
+	pm.scale_min = 0.16
+	pm.scale_max = 0.46
 	e.process_material = pm
 	e.draw_pass_1 = QuadMesh.new()
-	e.material_override = glow_mat(Color(0.55, 0.78, 1.0, 0.75))
-	e.amount = 130
+	e.material_override = glow_mat(Color(0.60, 0.82, 1.0, 0.80))
+	e.amount = 190
 	e.lifetime = 0.55
 	e.one_shot = false
 	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

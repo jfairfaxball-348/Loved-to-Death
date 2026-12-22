@@ -5,6 +5,10 @@ render_mode cull_back;
 // Per toy, so every part in the game shares one material.
 instance uniform vec4 state = vec4(1.0, 0.0, 0.0, 0.0); // stuffing 0..1, soaked, burning, hit flash
 instance uniform vec4 look = vec4(0.0, 0.0, 0.0, 0.0);  // loose pulse, golden glow, char, spare
+// The line through the middle of this limb. An emptying skin sinks towards it, taking its stitches along.
+instance uniform vec3 core_a = vec3(0.0);
+instance uniform vec3 core_b = vec3(0.0, 0.001, 0.0);
+uniform float lift = 0.13;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 rim_colour : source_color = vec3(0.55, 0.47, 0.62);
 
@@ -13,7 +17,10 @@ void vertex() {
 	v_n = NORMAL;
 	float empty = (1.0 - state.x) * UV2.y;
 	float crease = sin(VERTEX.y * 31.0 + 1.9 * sin(VERTEX.x * 17.0) + VERTEX.z * 9.0);
-	VERTEX -= NORMAL * empty * (0.040 + 0.017 * crease);
+	vec3 ab = core_b - core_a;
+	vec3 out_ = VERTEX - (core_a + ab * clamp(dot(VERTEX - core_a, ab) / dot(ab, ab), 0.0, 1.0));
+	float far = length(out_);
+	VERTEX -= out_ / max(far, 0.0001) * min(empty * (0.042 + 0.016 * crease), far * 0.72);
 	VERTEX.y -= (empty * 0.035 + state.y * UV2.y * 0.018) * (0.5 + 0.5 * NORMAL.y);
 }
 
@@ -33,7 +40,7 @@ void fragment() {
 	float ao = UV.y * mix(1.0, 0.45, groove);
 	vec3 col = tint * a.rgb * 2.1 * mix(0.42, 1.0, ao);
 	float wet = state.y;
-	col *= mix(1.0, 0.46, wet);
+	col *= mix(1.0, 0.58, wet);
 	float ember = texture(noise_tex, v_p.xy * 0.9 + vec2(v_p.z, -TIME * 0.10)).r;
 	float charred = clamp(max(state.z * 0.55, look.z), 0.0, 1.0);
 	col = mix(col, vec3(0.022, 0.014, 0.014), charred * smoothstep(0.30, 0.75, ember + charred * 0.35));
@@ -46,7 +53,8 @@ void fragment() {
 	SPECULAR = 0.4;
 	AO = ao;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	vec3 e = col * rim_colour * edge * 0.9 * v_soft;
+	// Toys stay readable in every room, however blue the light.
+	vec3 e = col * rim_colour * edge * 0.9 * v_soft + col * lift;
 	e += stuffing ? col * 0.42 : vec3(0.0);
 	e += vec3(1.0, 0.36, 0.06) * state.z * smoothstep(0.55, 0.85, ember) * 2.2;
 	e += vec3(1.0, 0.92, 0.82) * state.w * 0.85;

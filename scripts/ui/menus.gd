@@ -20,6 +20,7 @@ var name_ := StitchText.new()
 var wake: Button
 var again: Button
 var _dim := ColorRect.new()
+var _dimming: Tween
 var _full: CheckButton
 var _volume: HSlider
 var _card_box := VBoxContainer.new()
@@ -54,11 +55,24 @@ func _centre(on: Control, y: float) -> VBoxContainer:
 
 
 func _make_title() -> void:
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.40, 0.62, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.01, 0.03, 0.88), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.10), Color(0.03, 0.01, 0.03, 0.90)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_to = Vector2(0, 1)
+	shade.texture = gt
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_child(shade)
+	name_.weight = 0.62
+	name_.gap = 2.0
 	name_.write("Loved to Death", 17.0, UiKit.RED)
-	var v := _centre(title, 0.15)
+	var v := _centre(title, 0.12)
 	v.add_child(name_)
 	v.add_child(UiKit.label("Everything in the attic was loved once.", 32, UiKit.CREAM, true))
-	var low := _centre(title, 0.70)
+	var low := _centre(title, 0.735)
 	wake = UiKit.button("Wake", func() -> void: begin.emit())
 	low.add_child(wake)
 	low.add_child(UiKit.button("Quit", func() -> void: quit.emit()))
@@ -119,7 +133,10 @@ func _make_card() -> void:
 
 
 func dim(to: float, seconds := 0.4) -> void:
-	create_tween().tween_property(_dim, "color:a", to, seconds)
+	if _dimming:
+		_dimming.kill()
+	_dimming = create_tween()
+	_dimming.tween_property(_dim, "color:a", to, seconds)
 
 
 func show_title(on: bool) -> void:
@@ -178,6 +195,8 @@ func show_card(s: Dictionary) -> void:
 
 
 func hide_all() -> void:
+	if _dimming:
+		_dimming.kill()
 	title.visible = false
 	pause.visible = false
 	card.visible = false

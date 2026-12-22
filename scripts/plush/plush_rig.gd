@@ -5,6 +5,7 @@ extends Node3D
 
 const SLOTS: Array[StringName] = [&"head", &"arm_l", &"arm_r", &"legs"]
 const HIP := 0.37
+const CORES := {&"head": [Vector3(0, 0.30, 0), Vector3(0, 0.42, 0)], &"arm": [Vector3(-0.02, 0, 0), Vector3(0.21, -0.47, 0.06)], &"legs": [Vector3(0, 0.04, 0), Vector3(0, -0.30, 0.05)]}
 const LEG := 0.40
 
 ## Poses by phase: 0 is rest, 1 the end of the wind-up, 2 the end of the strike, 3 rest again.
@@ -60,6 +61,10 @@ var burning := 0.0
 var flash := 0.0
 var glow := 0.0
 var limp := 0.0
+## Slumped on the floor with his legs out, the way he was left.
+var sit := 0.0
+## Seams standing open without being Loose: The Favourite, once it has been torn.
+var gaping := 0.0
 var hop := 0.0
 var heavy := 1.0
 var clip: StringName
@@ -98,7 +103,7 @@ func _build() -> void:
 	upper.position.y = HIP
 	var torso := Mats.model("%s_torso" % body_id)
 	upper.add_child(torso)
-	_dress(torso)
+	_dress(torso, Vector3(0, 0.14, 0), Vector3(0, 0.42, 0))
 	for s in SLOTS:
 		var at := torso.get_node_or_null(String(s)) as Node3D
 		var n := Node3D.new()
@@ -123,12 +128,14 @@ func _build() -> void:
 		tail.position = (torso.get_node("tail") as Node3D).position
 		var m := Mats.model("fox_tail")
 		tail.add_child(m)
-		_dress(m)
+		_dress(m, Vector3(0.01, 0.03, -0.11), Vector3(0.06, 0.65, -0.60))
 
 
-func _dress(n: Node) -> void:
+func _dress(n: Node, a := Vector3.ZERO, b := Vector3(0, 0.001, 0)) -> void:
 	for m in Mats.meshes_in(n):
 		m.material_override = Mats.plush
+		m.set_instance_shader_parameter(&"core_a", a)
+		m.set_instance_shader_parameter(&"core_b", b)
 		meshes.append(m)
 	_last_state.x = -1
 	_last_look.x = -1
@@ -152,10 +159,21 @@ func set_part(slot: StringName, id: StringName) -> void:
 	if slot == &"arm_r":
 		n.scale.x = -1.0
 	s.add_child(n)
-	_dress(n)
+	var core: Array = CORES[Parts.info(id).slot]
+	_dress(n, core[0], core[1])
 	if slot == &"legs":
 		leg_l = n.get_node("L")
 		leg_r = n.get_node("R")
+
+
+## The last thing Scrap sews on: a heart, on the outside, where everyone can see it.
+func wear_heart() -> void:
+	var h := Mats.model("heart")
+	upper.add_child(h)
+	h.position = Vector3(0.01, 0.30, 0.335)
+	h.rotation_degrees = Vector3(-14, 0, -6)
+	h.scale = Vector3.ONE * 0.92
+	_dress(h)
 
 
 func play(id: StringName, side := 1) -> void:
@@ -265,8 +283,17 @@ func _place(p: Dictionary, empty: float) -> void:
 		p.arm_r = (p.arm_r as Vector3).lerp(Vector3(30, 0, 74), k)
 		p.leg_l = lerpf(p.leg_l, 62.0, k)
 		p.leg_r = lerpf(p.leg_r, 48.0, k)
+	if sit > 0.0:
+		p.lean = lerpf(p.lean, 4.0, sit)
+		p.roll = lerpf(p.roll, -7.0, sit)
+		p.twist = lerpf(p.twist, 0.0, sit)
+		p.head = (p.head as Vector3).lerp(Vector3(3.0 + sin(_time * 1.3) * 1.5, 13, 15), sit)
+		p.arm_l = (p.arm_l as Vector3).lerp(Vector3(16, 0, 14), sit)
+		p.arm_r = (p.arm_r as Vector3).lerp(Vector3(20, 0, 12), sit)
+		p.leg_l = lerpf(p.leg_l, 84.0, sit)
+		p.leg_r = lerpf(p.leg_r, 77.0, sit)
 	squasher.scale = Vector3(wide, tall, wide)
-	squasher.position.y = p.y + hop
+	squasher.position.y = p.y + hop - 0.25 * sit
 	squasher.rotation_degrees.z = p.roll * 0.45
 	upper.rotation_degrees = Vector3(p.lean + _bob.y * 40.0, p.twist, p.roll * 0.55 + _bob.x * 40.0)
 	var head: Vector3 = p.head
@@ -279,16 +306,16 @@ func _place(p: Dictionary, empty: float) -> void:
 	if tail:
 		tail.rotation_degrees = Vector3(-6.0 + sin(_time * 1.7) * 7.0 - p.lean * 0.6, sin(_time * 1.3) * 16.0 - p.twist * 0.35, 0)
 	# A loose toy comes apart at the joints and the stuffing shows.
-	var gape := _loose_t * (0.055 + 0.018 * sin(_time * 14.0)) * (1.0 - limp)
+	var gape := (_loose_t * (0.055 + 0.018 * sin(_time * 14.0)) + gaping * 0.030) * (1.0 - limp)
 	(sockets[&"head"] as Node3D).position = _home[&"head"] + Vector3(0, gape * 1.35, 0)
 	(sockets[&"arm_l"] as Node3D).position = _home[&"arm_l"] + Vector3(gape, 0, 0)
 	(sockets[&"arm_r"] as Node3D).position = _home[&"arm_r"] - Vector3(gape, 0, 0)
 	for s: StringName in tufts:
-		var open: bool = _loose_t > 0.02 or parts[s] == &""
+		var open: bool = _loose_t > 0.02 or gaping > 0.02 or parts[s] == &""
 		var t: Node3D = tufts[s]
 		t.visible = open
 		if open:
-			t.scale = Vector3.ONE * (1.0 if parts[s] == &"" else 0.35 + 0.65 * _loose_t)
+			t.scale = Vector3.ONE * (1.0 if parts[s] == &"" else 0.35 + 0.65 * maxf(_loose_t, gaping * 0.7))
 
 
 func _arm(a: Vector3, side: float) -> Basis:

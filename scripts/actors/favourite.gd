@@ -62,6 +62,7 @@ func daze(seconds: float) -> void:
 func _enter(n: int) -> void:
 	phase = n
 	end_act()
+	create_tween().tween_property(rig, "gaping", 0.55 if n == 2 else 1.0, 0.8)
 	phase_changed.emit(n)
 
 

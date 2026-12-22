@@ -22,6 +22,8 @@ func setup(shadow: bool, bright := 1.9) -> void:
 	var m := Mats.model("kit_candle")
 	for x in Mats.meshes_in(m):
 		x.material_override = Mats.world
+		# Its own flame sits right above it: only the moon may cast its shadow.
+		x.layers = 2
 	_pivot.add_child(m)
 	_flame = Fx.flame()
 	_flame.position.y = 1.72
@@ -33,6 +35,7 @@ func setup(shadow: bool, bright := 1.9) -> void:
 	_lamp.omni_attenuation = 1.3
 	_lamp.position.y = 2.1
 	_lamp.shadow_enabled = shadow
+	_lamp.shadow_caster_mask = 0xFFFFFFFD
 	_lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	_lamp.shadow_blur = 1.6
 	_lamp.light_specular = 0.3

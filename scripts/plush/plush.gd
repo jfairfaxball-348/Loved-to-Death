@@ -43,7 +43,7 @@ var act_side := 1
 var _burn_spread := 0.0
 var _dead_for := 0.0
 var _thread: ThreadTrail
-var _flames: GPUParticles3D
+var _flames: Node3D
 var _step := 0.0
 var _shadow: MeshInstance3D
 
@@ -226,7 +226,8 @@ func _dress_statuses(dt: float) -> void:
 		_flames = Fx.body_flames(size)
 		add_child(_flames)
 	if _flames:
-		_flames.emitting = burn > 0.0
+		_flames.visible = rig.burning > 0.02
+		_flames.set_instance_shader_parameter(&"heat", rig.burning)
 	if unravel > 0.0 and _thread == null:
 		_thread = ThreadTrail.new()
 		add_child(_thread)

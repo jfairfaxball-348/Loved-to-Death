@@ -4,7 +4,9 @@ extends Node3D
 
 var left := 6.0
 var reach := 1.5
-var _p: GPUParticles3D
+var _p: Node3D
+var _char := Fx.contact_shadow(1.0)
+var _heat := 0.0
 var _lamp := OmniLight3D.new()
 var _out := false
 
@@ -15,6 +17,9 @@ func _ready() -> void:
 	reach = b.patch_radius
 	_p = Fx.floor_fire(reach)
 	add_child(_p)
+	add_child(_char)
+	_char.position.y = 0.047
+	_char.scale = Vector3(reach * 1.25, 1, reach * 1.25)
 	_lamp.light_color = Color(1.0, 0.45, 0.14)
 	_lamp.omni_range = 6.0
 	_lamp.position.y = 1.0
@@ -32,8 +37,9 @@ func _physics_process(dt: float) -> void:
 				var d := p.global_position - global_position
 				if Vector2(d.x, d.z).length() < reach * 0.88 + p.radius * 0.35:
 					p.ignite()
-	elif _p.emitting:
-		_p.emitting = false
+	_heat = move_toward(_heat, 1.0 if left > 0.4 else 0.0, dt * (4.0 if left > 0.4 else 1.6))
+	_p.set_instance_shader_parameter(&"heat", _heat)
+	_p.visible = _heat > 0.01
 	if left < -1.2:
 		queue_free()
 

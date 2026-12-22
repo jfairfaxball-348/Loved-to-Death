@@ -74,7 +74,7 @@ func start_over(waking: bool) -> void:
 	add_child(player)
 	player.facing = Vector3(0.75, 0, 0.66)
 	player.rig.rotation.y = atan2(player.facing.x, player.facing.z)
-	player.rig.limp = 1.0
+	player.rig.sit = 1.0
 	camera = GameCamera.new()
 	camera.process_mode = Node.PROCESS_MODE_PAUSABLE
 	camera.zoom = 0.62
@@ -90,10 +90,6 @@ func start_over(waking: bool) -> void:
 		menus.show_title(true)
 
 
-func wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, false, true, true).timeout
-
-
 ## Scrap sits up.
 func begin() -> void:
 	if playing:
@@ -105,9 +101,9 @@ func begin() -> void:
 	hud.tell(LevelData.ROOMS[Level.BOX].says)
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	t.tween_interval(0.5)
-	t.tween_property(player.rig, "limp", 0.0, 1.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(player.rig, "sit", 0.0, 1.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.parallel().tween_property(camera, "zoom", 1.0, 2.4).set_trans(Tween.TRANS_SINE)
-	await wait(1.9)
+	await Game.wait(1.9)
 	if run != _run:
 		return
 	player.rig.jolt(3.0)
@@ -204,11 +200,11 @@ func player_died() -> void:
 	hud.ribbon.who = null
 	hud.came_apart(true)
 	Sfx.music(&"", 0.8)
-	await wait(1.6)
+	await Game.wait(1.6)
 	if run != _run:
 		return
 	menus.dim(1.0, 0.9)
-	await wait(1.2)
+	await Game.wait(1.2)
 	if run != _run:
 		return
 	level.restore()
@@ -240,11 +236,11 @@ func meet_the_favourite(room: Room) -> void:
 		_met = true
 		hud.hush()
 		hud.tell(room.data.says)
-		await wait(2.3)
+		await Game.wait(2.3)
 		if run != _run or not is_instance_valid(b):
 			return
 	create_tween().tween_property(b.rig, "rotation:y", 0.0, 1.5).set_trans(Tween.TRANS_SINE)
-	await wait(1.7)
+	await Game.wait(1.7)
 	if run != _run or not is_instance_valid(b):
 		return
 	b.rig.play(&"howl")
@@ -253,7 +249,7 @@ func meet_the_favourite(room: Room) -> void:
 	t.tween_property(b.rig, "clip_t", 3.0, 0.7)
 	Sfx.at(&"howl", b.global_position, 0.0, 1.25)
 	camera.kick(0.25, Vector3.UP)
-	await wait(1.7)
+	await Game.wait(1.7)
 	if run != _run or not is_instance_valid(b):
 		return
 	b.rig.clip = &""
@@ -308,18 +304,25 @@ func heart_sewn() -> void:
 	hud.show_all(false, 1.0)
 	hud.hush()
 	player.stuffing = player.max_stuffing
+	player.rig.wear_heart()
 	player.rig.glow = 1.0
+	# He turns round, and the empty ones are not there any more.
+	player.facing = Vector3(1, 0, 1).normalized()
+	player.turn = 2.2
+	for p: Plush in Game.plushies:
+		if p is Enemy and not p is Favourite:
+			p._dead_for = 8.0
 	create_tween().tween_property(player.rig, "glow", 0.25, 5.0)
 	create_tween().tween_property(camera, "zoom", 0.5, 7.0).set_trans(Tween.TRANS_SINE)
-	await wait(3.2)
+	await Game.wait(3.2)
 	if run != _run:
 		return
 	hud.tell(["You are loved."])
-	await wait(5.6)
+	await Game.wait(5.6)
 	if run != _run:
 		return
 	hud.tell(["For now."])
-	await wait(4.2)
+	await Game.wait(4.2)
 	if run != _run:
 		return
 	menus.dim(0.55, 1.2)
