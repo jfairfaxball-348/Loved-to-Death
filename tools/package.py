@@ -54,8 +54,8 @@ def publish(out):
     Path(index['GIT_INDEX_FILE']).unlink(missing_ok=True)
     note = BUILD / 'demo_note.md'
     note.write_text(NOTE, encoding='utf-8', newline='\n')
-    for path, file in ((ZIP, out), (WORKFLOW, ROOT / WORKFLOW), ('README.md', note)):
-        blob = git('hash-object', '-w', '--no-filters', file)
+    for path, file in ((ZIP, out), (WORKFLOW, None), ('README.md', note)):
+        blob = git('hash-object', '-w', '--no-filters', file) if file else git('rev-parse', f'HEAD:{path}')
         git('update-index', '--add', '--cacheinfo', f'100644,{blob},{path}', env=index)
     tree = git('write-tree', env=index)
     git('fetch', '-q', 'origin')
