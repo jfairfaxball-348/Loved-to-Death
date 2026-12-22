@@ -15,6 +15,7 @@ Choices made while John was away, with the reason for each. Newest at the bottom
 5. **Windows uses Direct3D 12.** On this laptop (Intel and NVIDIA graphics together) an empty Godot project
    with one cube, v-sync on, ran at 21 to 22 fps with 9 to 11 half-second freezes under Vulkan, and at 58 fps
    with none under Direct3D 12. Nobody was at the PC, so the display may have been idling.
+   This did not cure the game: with v-sync off it still freezes under Direct3D 12 (see PROGRESS).
 6. **The Favourite's ribbon is blue.** A white fox with a red bow and yellow eyes was too close to an existing
    game character. It also leaves the heart as the only red thing in it.
 7. **Low pillars on the camera side** of the Nave and the Altar, because tall ones hid Scrap and the HUD.
